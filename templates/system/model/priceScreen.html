@@ -1,0 +1,396 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>农产品价格预测大屏</title>
+    <style>
+        body {
+            background-color: #1a1a1a; /* 设置整体背景颜色 */
+            color: white; /* 设置文字颜色 */
+            font-family: Arial, sans-serif; /* 设置字体 */
+        }
+
+        .boxall {
+            position: relative; /* 定位约束 */
+            border: 2px solid #00ffcc; /* 设置框架边框颜色 */
+            overflow: hidden; /* 防止内容溢出 */
+            padding: 10px; /* 内边距 */
+            margin: 20px; /* 外边距 */
+            background-color: rgba(0, 0, 0, 0.7); /* 设置背景色 */
+        }
+
+        .alltitle {
+            font-size: 24px; /* 设置标题字体大小 */
+            color: #00ffcc; /* 设置标题颜色 */
+            margin-bottom: 10px; /* 标题与内容之间的间距 */
+        }
+
+        #scroll-content {
+            position: relative;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        #priceScrollWrapper,
+        #priceScrollWrapperClone {
+            display: block;
+        }
+
+        .price-item {
+            padding: 10px;
+            font-size: 16px;
+            color: #00FA9A; /* 蓝绿色 */
+            border-bottom: 1px dashed #ccc; /* 可以根据需要调整分隔线颜色 */
+        }
+
+
+.price-title {
+    font-weight: bold;
+    font-size: 18px;
+}
+.price-row {
+    display: flex; /* 使用 Flexbox 布局 */
+    justify-content: space-around; /* 在水平方向上均匀分配空间 */
+    margin: 10px 0; /* 上下间距 */
+}
+
+.item {
+    flex: 1; /* 平均分配每个价格项的宽度 */
+    margin: 0 10px; /* 每个价格项的左右间距 */
+    padding: 10px;
+
+
+    text-align: center; /* 文字居中 */
+}
+
+.title {
+
+    font-size: 22px;
+    color:  #FFD700;
+}
+
+    </style>
+
+
+
+
+    <script type="text/javascript" src="/static/019 大数据可视化系统数据分析通用模版/js/jquery.js"></script>
+    <link rel="stylesheet" href="/static/019 大数据可视化系统数据分析通用模版/css/comon0.css">
+</head>
+<body>
+<div class="loading">
+    <div class="loadbox"><img src="/static/019 大数据可视化系统数据分析通用模版/images/loading.gif"> 页面加载中...</div>
+</div>
+<div class="head">
+    <h1 style="font-size: 40px">农产品价格预测大屏</h1>
+    <div class="time" id="showTime">2019/11/29 0:12:42</div>
+    <script>
+        var t = null;
+        t = setTimeout(time, 1000);//開始运行
+        function time() {
+            clearTimeout(t);//清除定时器
+            dt = new Date();
+            var y = dt.getFullYear();
+            var mt = dt.getMonth() + 1;
+            var day = dt.getDate();
+            var h = dt.getHours();//获取时
+            var m = dt.getMinutes();//获取分
+            var s = dt.getSeconds();//获取秒
+            var t = null;
+            document.getElementById("showTime").innerHTML = y + "/" + Appendzero(mt) + "/" + Appendzero(day) + " " + Appendzero(h) + ":" + Appendzero(m) + ":" + Appendzero(s) + "";
+
+            function Appendzero(obj) {
+                if (obj < 10) return "0" + "" + obj;
+                else return obj;
+            }
+
+            t = setTimeout(time, 1000); //设定定时器，循环运行
+        }
+    </script>
+</div>
+<div class="mainbox">
+    <ul class="clearfix">
+        <li>
+            <div class="boxall" style="height: calc(40% - .15rem)">
+                <div class="alltitle">近一月平均价格</div>
+                <div class="sycm">
+                    <ul class="clearfix">
+                        <li>
+                            <h2 style="color: #FFD700">14.32</h2>
+                            <span>生猪(外三元)(元/公斤)</span></li>
+                        <li>
+                            <h2 style="color: #FFD700">15.27</h2>
+                            <span>生猪(内三元)(元/公斤)</span></li>
+                        <li>
+                            <h2 style="color: #FFD700">15.32</h2>
+                            <span>生猪(土杂猪)(元/公斤)</span></li>
+                        <li>
+                            <h2 style="color: #FFD700">2214</h2>
+                            <span>玉米(元/吨)</span></li>
+
+                    </ul>
+                </div>
+                <div class="boxfoot"></div>
+            </div>
+            <div class="boxall" style="height: calc(60% - .15rem)">
+                <div class="alltitle">今日相关价格</div>
+                <div class="sycm sycm2">
+                    <ul class="clearfix">
+                        <li>
+                            <h2 id="outer_price">23.00</h2>
+                            <span>生猪（外三元）（元/公斤）</span></li>
+                        <li>
+                            <h2 id="inner_price">22.62</h2>
+                            <span>生猪（内三元）（元/公斤）</span></li>
+                        <li>
+                            <h2 id="mixed_price">22.15</h2>
+                            <span>生猪（土杂猪）（元/公斤）</span></li>
+                        <li>
+                            <h2 id="corn_price">28.89</h2>
+                            <span>玉米（元/吨）</span></li>
+                        <li>
+                            <h2 id="meal_price">47.26</h2>
+                            <span>豆粕（元/吨）</span></li>
+                        <li>
+                            <h2 id="proportion_price">29.67</h2>
+                            <span>猪粮比</span></li>
+                    </ul>
+                </div>
+                <div class="boxfoot"></div>
+            </div>
+        </li>
+        <li>
+            <div style="position: relative">
+                <div class="barnav">
+                    <div style="font-size: 26px;text-align:center;margin-top:30px;color: white;">今日全国猪肉价格</div>
+                </div>
+            </div>
+            <div class="mapbox">
+                <div class="map">
+                    <div class="map1"><img src="/static/019 大数据可视化系统数据分析通用模版/images/lbx.png"></div>
+                    <div class="map2"><img src="/static/019 大数据可视化系统数据分析通用模版/images/jt.png"></div>
+                    <div class="map3"><img src="/static/019 大数据可视化系统数据分析通用模版/images/map.png"></div>
+                    <div class="map4" id="map_1"></div>
+                </div>
+            </div>
+        </li>
+        <li>
+
+            <div class="boxall" style="height: calc(50% - .15rem)">
+                <div class="alltitle">外三元今日价格排行
+                    <div id="pulll_right">
+
+                    </div>
+                </div>
+                <div class="boxnav" id="echart3"></div>
+                <div class="boxfoot"></div>
+            </div>
+
+            <div class="boxall" style="height: calc(50% - .15rem)">
+                <div class="alltitle">历史猪肉价格预览</div>
+                <div class="wrap boxnav" id="scroll-content">
+                    <div class="scroll-wrapper" id="priceScrollWrapper"></div>
+                </div>
+
+                <div class="boxfoot"></div>
+            </div>
+        </li>
+    </ul>
+</div>
+<div class="mainbox2">
+    <ul class="clearfix">
+        <li>
+
+            <div class="boxall" style="height: 100%">
+                <div class="alltitle">影响猪肉批发价比重
+
+                </div>
+                <div class="boxnav">
+                    <ul class="btbox">
+                        <li id="bt01">生猪（外三元）</li>
+                        <li id="bt02"></li>
+                        <li id="bt03"></li>
+                        <li id="bt04"></li>
+                    </ul>
+                </div>
+                <div class="boxfoot"></div>
+            </div>
+
+        </li>
+        <li>
+            <div class="boxall" style="height:100%">
+                <div class="alltitle">近七天猪肉价格预测
+                    <div class="pulll_right sebtn">
+
+
+                    </div>
+                </div>
+                <div class="boxnav" id="echart4"></div>
+                <div class="boxfoot"></div>
+            </div>
+        </li>
+    </ul>
+</div>
+
+<script language="JavaScript" src="/static/019 大数据可视化系统数据分析通用模版/js/js.js"></script>
+<script type="text/javascript" src="/static/019 大数据可视化系统数据分析通用模版/js/echarts.min.js"></script>
+<script type="text/javascript" src="/static/019 大数据可视化系统数据分析通用模版/js/china.js"></script>
+<script type="text/javascript" src="/static/019 大数据可视化系统数据分析通用模版/js/area_echarts.js"></script>
+<script src="/static/019 大数据可视化系统数据分析通用模版/js/jquery.liMarquee.js"></script>
+
+
+<script>
+    // 使用 fetch 获取 JSON 数据
+// 使用 fetch 获取 JSON 数据
+fetch('../../../static/pig_prices3.json')
+    .then(response => {
+        if (!response.ok) {
+            throw new Error('网络响应不是 OK');
+        }
+        return response.json(); // 解析 JSON
+    })
+    .then(priceData => {
+        // 找到要插入数据的容器
+        const boxNav = document.getElementById('echart3');
+
+        // 清空容器
+        boxNav.innerHTML = '';
+
+        // 创建一个容器来分隔上下两排
+        const upperRow = document.createElement('div');
+        const lowerRow = document.createElement('div');
+        upperRow.className = 'price-row'; // 上排
+        lowerRow.className = 'price-row'; // 下排
+
+        // 添加数据到上排
+        upperRow.innerHTML = `
+            <div class="item">
+                <div class="title">最高的省份</div>
+                <div style="color:wheat ;font-size: 17px">名称: ${priceData["最高的省份"].名称}</div>
+                <div style="color:wheat;font-size: 17px">价格: ${priceData["最高的省份"].价格}</div>
+            </div>
+            <div class="item">
+                <div class="title">最低的省份</div>
+                <div style="color:wheat;font-size: 17px">名称: ${priceData["最低的省份"].名称}</div>
+                <div style="color:wheat;font-size: 17px">价格: ${priceData["最低的省份"].价格}</div>
+            </div>
+        `;
+
+        // 添加数据到下排
+        lowerRow.innerHTML = `
+            <div class="item">
+                <div class="title">最高的城市</div>
+                <div style="color: wheat;font-size: 17px">名称: ${priceData["最高的城市"].名称}</div>
+                <div style="color: wheat;font-size: 17px">价格: ${priceData["最高的城市"].价格}</div>
+            </div>
+            <div class="item">
+                <div class="title">最低的城市</div>
+                <div style="color: wheat;font-size: 17px">名称: ${priceData["最低的城市"].名称}</div>
+                <div style="color: wheat;font-size: 17px">价格: ${priceData["最低的城市"].价格}</div>
+            </div>
+        `;
+
+        // 将上下排添加到主容器
+        boxNav.appendChild(upperRow);
+        boxNav.appendChild(lowerRow);
+    })
+    .catch(error => {
+        console.error('获取数据时发生错误:', error);
+        const boxNav = document.getElementById('echart3');
+        boxNav.innerHTML = '<div>无法加载数据，请稍后重试。</div>';
+    });
+
+    document.addEventListener("DOMContentLoaded", function () {
+        fetch("../../static/pig_prices1.json")
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("网络响应不成功：" + response.status);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data && Array.isArray(data.prices)) {
+                    const sortedPrices = data.prices.slice().reverse(); // 倒序排序，确保从最新数据开始
+                    displayPrices(sortedPrices);
+                    startScrolling();
+                } else {
+                    throw new Error("数据格式不正确，未找到有效的 prices 数组");
+                }
+            })
+            .catch(error => {
+                console.error("获取数据失败或数据格式错误：", error);
+            });
+
+        function displayPrices(prices) {
+            const priceScrollWrapper = document.getElementById("priceScrollWrapper");
+            priceScrollWrapper.innerHTML = "";
+
+            prices.forEach(item => {
+                const priceItem = document.createElement("div");
+                priceItem.className = "price-item";
+                priceItem.textContent = `日期：${item.date} - 价格：${item.price.toFixed(2)} 元/公斤`;
+                priceScrollWrapper.appendChild(priceItem);
+            });
+
+            const clone = priceScrollWrapper.cloneNode(true);
+            clone.id = "priceScrollWrapperClone";
+            priceScrollWrapper.parentNode.appendChild(clone);
+        }
+
+        function startScrolling() {
+            const scrollWrapper = document.getElementById("scroll-content");
+            const original = document.getElementById("priceScrollWrapper");
+            const clone = document.getElementById("priceScrollWrapperClone");
+
+            let scrollAmount = 0; // 从顶部开始
+            const speed = 0.5; // 控制滚动速度，每次移动 0.5 像素
+
+            function scroll() {
+                scrollAmount += speed; // 从下往上滚动
+                if (scrollAmount >= original.scrollHeight) {
+                    scrollAmount = 0; // 当滚动到底部时重新开始
+                }
+
+                scrollWrapper.scrollTop = scrollAmount;
+                requestAnimationFrame(scroll);
+            }
+
+            requestAnimationFrame(scroll);
+        }
+    });
+
+    // 读取 JSON 文件
+    fetch('../../static/pig_prices.json')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('JSON 数据加载成功:', data);
+            // 将数据展示在页面上
+            document.getElementById('outer_price').innerText = data.outer_price || "未知";
+            document.getElementById('inner_price').innerText = data.inner_price || "未知";
+            document.getElementById('mixed_price').innerText = data.mixed_price || "未知";
+            document.getElementById('corn_price').innerText = data.corn_price || "未知";
+            document.getElementById('meal_price').innerText = data.meal_price || "未知";
+            document.getElementById('proportion_price').innerText = data.proportion_price || "未知";
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            // 如果读取失败，显示默认值
+            document.getElementById('outer_price').innerText = "未知";
+            document.getElementById('inner_price').innerText = "未知";
+            document.getElementById('mixed_price').innerText = "未知";
+            document.getElementById('corn_price').innerText = "未知";
+            document.getElementById('meal_price').innerText = "未知";
+        });
+    // 假设后端提供的文件路径
+
+
+</script>
+
+
+</body>
+</html>

@@ -1,5 +1,5 @@
 .pear-nav-tree {
-	width: 230px !important;
+	width: 200px !important;
 	border-radius: 0px;
 	background-color: #28333E;
 }
@@ -25,7 +25,7 @@
 	height: 0px;
 }
 .pear-side-scroll{
-	width: 230px;
+	width: 200px;
 }
 
 .pear-nav-tree .layui-nav-child dd.layui-this,

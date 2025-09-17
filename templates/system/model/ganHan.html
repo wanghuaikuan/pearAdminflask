@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="">
+
+<head>
+    <title>农业干旱预测模型</title>
+    {% include 'system/common/header.html' %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='system/admin/css/other/user.css') }}" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jschardet/2.1.1/jschardet.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        .activation-row {
+            display: flex;
+            align-items: center;
+            margin-top: 30px;
+        }
+
+        .activation-label {
+            margin-right: 15px;
+            padding-right: 28px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        #logTextarea {
+            font-size: 20px;
+            font-family: Arial, sans-serif;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        .custom-upload {
+            border: 2px dashed #d8e9e0;
+            border-radius: 10px;
+            padding: 14px 20px;
+            text-align: center;
+            cursor: pointer;
+            margin: 18px 4% !important;
+            display: inline-block;
+            background: #f9fffb;
+            transition: all .2s ease;
+        }
+        .custom-upload:hover { border-color: #86e29f; background: #f3fff6; }
+
+        #dataContent {
+            border: 1px solid #e9eef3;
+            border-radius: 10px;
+            background-color: #fff;
+            height: 250px; /* 固定高度，不随数据变化 */
+            overflow-y: auto; /* 右侧滚动条展示数据 */
+            overflow-x: auto;
+            font-family: Arial, sans-serif;
+            color: #333;
+            margin: 16px 4%;
+            position: relative;
+            padding: 12px 16px;
+            box-shadow: 0 6px 16px rgba(28,44,64,0.06);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 8px;
+            text-align: left;
+            border: 1px solid #ddd;
+            min-height: 8px;
+            box-sizing: border-box;
+        }
+
+        th {
+            background-color: #f2f2f2;
+            top: 0 !important;
+            z-index: 1;
+        }
+
+        #imageDisplay {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 380px;
+            overflow: auto;
+            border: 2px solid white;
+            background-color: white;
+        }
+
+        .layup-container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            background: #f6f8f9;
+            padding-top: 8px;
+        }
+
+        .page-layout { display: block; flex: 1; }
+
+        .left-empty, .center-empty, .right-empty { display: none; }
+
+        .left-content, .right-content { width: 100%; flex: none; }
+
+        .center-empty { flex: 1; background-color: transparent; }
+
+        /* 美化操作区与进度条和指标 */
+        .button-row { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 16px; margin: 24px 4% 18px; }
+        .button-row .layui-btn { height: 44px; line-height: 44px; border-radius: 8px; }
+        .button-row .layui-btn:first-child { background: linear-gradient(135deg,#22c55e,#16a34a); }
+
+        .progress-title { display:block; margin: 24px 4% 22px; color: #6b7280; }
+        .layui-progress { margin: 0 4% 28px; border-radius: 10px; background: #eef2f7; }
+        .layui-progress-bar { background: linear-gradient(90deg,#22c55e,#16a34a); border-radius: 10px; }
+
+        .metric-row { display: flex; align-items: center; margin: 22px 4% 8px; }
+        .metric-label { color:#6b7280; margin-right: 10px; white-space: nowrap; }
+        .metric-input { max-width: 360px; }
+    </style>
+</head>
+
+<body class="layui-bg-gray gray-theme layup-container">
+    <label for="fileInput" class="custom-upload layui-upload-drag demo-class-accept">
+        <i class="layui-icon layui-icon-upload" style="font-size: 22px;"></i>
+        <div style="color:#555555">点击上传，或将数据集拖拽到此处</div>
+    </label>
+    <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" />
+    <div id="dataContent">
+        <table id="dataTable">
+            <thead>
+                <tr id="headerRow"></tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+    <div class="page-layout">
+        <div class="left-empty"></div>
+        <div class="left-content"></div>
+        <div class="center-empty"></div>
+        <div class="right-content">
+
+                <div class="button-row">
+                    <button type="button" class="layui-btn" id="startTraining">开始预测</button>
+                    <button type="button" class="layui-btn layui-btn-normal" id="stopTraining">停止预测</button>
+                </div>
+            <!-- 日志文本框隐藏保留，避免影响既有JS -->
+            <label style="display:none;">
+                <textarea name="description" readonly id="logTextarea" rows="10" class="layui-textarea"
+                    style="height: 250px; padding: 10px;"></textarea>
+            </label>
+
+            <!-- 预测进度条 -->
+            <div class="progress-title">预测进度</div>
+            <div class="layui-progress" lay-filter="trainProgress" lay-showPercent="true">
+                <div class="layui-progress-bar" lay-percent="0%"></div>
+            </div>
+            <div class="metric-row">
+                <div class="metric-label">土壤相对湿度预测准确率达：</div>
+                <input id="accuracyInput" type="text" lay-affix="clear" readonly class="layui-input metric-input">
+            </div>
+        </div>
+        <div class="right-empty"></div>
+    </div>
+    <div class="layui-row"
+        style="margin-top: 16px; border-radius: 6px; margin-right: 4%; margin-left: 4%; padding: 8px 0">
+        <!-- 隐藏刷新图片按钮和图片展示容器，避免修改现有JS逻辑 -->
+        <button type="button" class="layui-btn layui-btn-fluid" id="update" style="border-radius: 6px; margin-top: 0; display:none;">
+            刷新图片
+        </button>
+        <div id="imageDisplay" style="display:none; height: 334px; overflow: auto; border: 2px solid white; background-color: white;"></div>
+    </div>
+</body>
+{% include 'system/common/footer.html' %}
+<script>
+    function handleAjaxError(jqXHR, textStatus, errorThrown) {
+        console.error('Ajax请求失败:', textStatus, errorThrown, jqXHR.responseText);
+        var errorMsg = jqXHR.responseJSON ? jqXHR.responseJSON.msg : '请求出错，请稍后重试';
+        layer.msg('错误: ' + errorMsg, { icon: 2 });
+    }
+
+    // 供各处调用的全局进度更新函数（最小改动，不影响既有逻辑）
+    function updateTrainProgressPercent(percent) {
+        try {
+            layui.use(['element'], function(){
+                var element = layui.element;
+                var v = Math.max(0, Math.min(100, Math.round(percent)));
+                element.progress('trainProgress', v + '%');
+            });
+        } catch (e) {}
+    }
+
+    layui.use(['jquery'], function () {
+        var $ = layui.jquery;
+        $('#update').on('click', function () {
+            getAndDisplayImage();
+        });
+    });
+
+    function getAndDisplayImage() {
+        layui.use(['jquery'], function () {
+            var $ = layui.jquery;
+
+            $.ajax({
+                url: '/system/bug/image?t=' + new Date().getTime(),
+                method: 'GET',
+                success: function (response) {
+                    if (response.image) {
+                        const base64data = response.image;
+                        const imgElement = document.createElement('img');
+                        imgElement.src = 'data:image/png;base64,' + base64data;
+                        imgElement.style.maxHeight = '100%';
+                        imgElement.style.maxWidth = '100%';
+                        imgElement.style.display = 'block';
+                        const imageDisplayDiv = document.getElementById('imageDisplay');
+                        imageDisplayDiv.innerHTML = '';
+                        imageDisplayDiv.appendChild(imgElement);
+                    } else {
+
+                    }
+                },
+                error: function (error) {
+
+                }
+            });
+        });
+    }
+
+    // 进度条逻辑：不改动原有JS，新增监听预测日志/状态以更新进度
+    layui.use(['element', 'jquery', 'layer'], function(){
+        var element = layui.element;
+        var $ = layui.jquery;
+        var TOTAL_EPOCHS = 50; // 与后端默认轮数保持一致
+        var logES = null;
+        var statusES = null;
+
+        function setProgress(p){
+            var v = Math.max(0, Math.min(100, Math.round(p)));
+            element.progress('trainProgress', v + '%');
+        }
+
+        function startProgressWatch(){
+            // 日志流：根据“Epoch N”推断进度
+            try {
+                logES = new EventSource('/system/bug/training_stream');
+                logES.onmessage = function(evt){
+                    var txt = decodeURIComponent(evt.data || '');
+                    var m = txt.match(/Epoch\s+(\d+)/i);
+                    if(m){
+                        var ep = parseInt(m[1], 10) || 0;
+                        setProgress(ep * 100 / TOTAL_EPOCHS);
+                    }
+                    if(txt === 'END'){
+                        setProgress(100);
+                        logES && logES.close();
+                    }
+                };
+                logES.onerror = function(){ /* 忽略错误，避免影响已有逻辑 */ };
+            } catch(e) {}
+
+            // 状态流：完成时拉满
+            try {
+                statusES = new EventSource('/system/bug/training_status');
+                statusES.onmessage = function(evt){
+                    try {
+                        var data = JSON.parse(evt.data || '{}');
+                        if(data && data.status === 'completed'){
+                            setProgress(100);
+                            statusES && statusES.close();
+                        }
+                    } catch(e) {}
+                };
+                statusES.onerror = function(){ /* 忽略错误 */ };
+            } catch(e) {}
+        }
+
+        // 绑定按钮：不修改原逻辑，附加启动/停止进度监听
+        $('#startTraining').on('click', function(){
+            setProgress(0);
+            // 延迟启动以等待后端开始推送
+            setTimeout(startProgressWatch, 500);
+        });
+        $('#stopTraining').on('click', function(){
+            logES && logES.close();
+            statusES && statusES.close();
+        });
+    });
+
+    // 已移除参数设置相关交互（模型/激活函数/批量大小/预测次数）
+
+    let $ = layui.jquery;
+    $(document).ready(function () {
+        localStorage.removeItem('trainingParams');
+        $('#logTextarea').val('');
+        $('#accuracyInput').val('');
+        $('#headerRow').empty();
+        $('#tableBody').empty();
+        $('#imageDisplay').empty();
+        $('#fileInput').val('');
+        console.log('页面刷新，所有数据已清除');
+
+        let continuePolling = true;
+        const headerRow = $('#headerRow');
+        const tableBody = $('#tableBody');
+
+        $('#startTraining').on('click', function () {
+            $('#logTextarea').val('');
+            $.ajax({
+                url: "{{ url_for('system.bug.start_training') }}",
+                method: 'POST',
+                success: function (response) {
+                    if (response.code === 200) {
+                        initializeLogStream();
+                        layer.msg('预测开始', { icon: 1 });
+                        $('#accuracyInput').val('');
+                        $('#imageDisplay').empty();
+                        continuePolling = true;
+                        checkTrainingStatus();
+                    } else {
+                        layer.msg(response.msg || '启动预测失败', { icon: 2 });
+                    }
+                },
+                error: function (jqXHR, textStatus, errorThrown) {
+                    handleAjaxError(jqXHR);
+                }
+            });
+        });
+
+        $('#stopTraining').on('click', function () {
+            $.ajax({
+                url: "{{ url_for('system.bug.stop_training') }}",
+                method: 'POST',
+                success: function (response) {
+                    layer.msg(response.message || '预测停止请求已发送', { icon: 1 });
+
+                    continuePolling = false;
+                },
+                error: function (err) {
+                    handleAjaxError(err);
+                }
+            });
+        });
+
+        function checkTrainingStatus() {
+            if (!continuePolling) return;
+
+            $.ajax({
+                url: '/system/bug/training_results',
+                method: 'GET',
+                success: function (response) {
+                    if (response.status === 'completed') {
+                        $('#accuracyInput').val(response.final_accuracy);
+                        layer.msg('预测完成', { icon: 1 });
+                        continuePolling = false;
+                    } else {
+                        setTimeout(checkTrainingStatus, 5000);
+                    }
+                },
+                error: function (error) {
+                    handleAjaxError(error);
+                }
+            });
+        }
+
+        function initializeLogStream() {
+            const logSource = new EventSource("{{ url_for('system.bug.training_stream') }}");
+            logSource.onopen = function () {
+                console.log('日志流 SSE 连接已建立');
+            };
+            logSource.onmessage = function (event) {
+                let decodedData = decodeData(event.data);
+                if (decodedData === 'END') {
+                    // 预测结束时拉满进度
+                    updateTrainProgressPercent(100);
+                    logSource.close();
+                    layer.msg('预测结束', { icon: 1 });
+                } else {
+                    appendLog(decodedData);
+                    getAndDisplayImage();
+                    // 从日志中解析当前Epoch并更新进度（与后端默认50轮保持一致）
+                    try {
+                        var match = decodedData.match(/Epoch\s+(\d+)/i);
+                        if (match) {
+                            var ep = parseInt(match[1], 10) || 0;
+                            var total = 50;
+                            updateTrainProgressPercent(ep * 100 / total);
+                        }
+                    } catch (e) {}
+                }
+            };
+            logSource.onerror = function () {
+                logSource.close();
+                layer.msg('日志流连接错误', { icon: 2 });
+            };
+        }
+
+        function decodeData(encodedData) {
+            let decodedData = '';
+            for (let i = 0; i < encodedData.length; i++) {
+                const char = encodedData[i];
+                if (char === '%') {
+                    const hexCode = encodedData.substring(i + 1, i + 3);
+                    decodedData += String.fromCharCode(parseInt(hexCode, 16));
+                    i += 2;
+                } else {
+                    decodedData += char;
+                }
+            }
+            return decodedData.startsWith('data: ') ? decodedData.substring(6) : decodedData;
+        }
+
+        function appendLog(logData) {
+            const logTextarea = $('#logTextarea');
+            logTextarea.val(logTextarea.val() + logData + '\n');
+            logTextarea.scrollTop(logTextarea[0].scrollHeight);
+        }
+
+        $('#fileInput').on('change', function () {
+            const file = this.files[0];
+            if (!file) {
+                $('#tableBody').empty().append('<tr><td colspan="100%">No file selected</td></tr>');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            $.ajax({
+                url: '/system/bug/data',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (res) {
+                    layer.msg(res.code === 0 ? '上传成功' : '上传失败', { icon: res.code === 0 ? 1 : 2 });
+                },
+                error: function (jqXHR) {
+                    handleAjaxError(jqXHR);
+                }
+            });
+
+            $.ajax({
+                url: '/system/bug/upload',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function () {
+                    currentPage = 0;
+                    hasMoreData = true;
+                    headerRow.empty();
+                    tableBody.empty();
+                    loadMoreData();
+                    layer.msg('文件上传并加载数据成功', { icon: 1 });
+                },
+                error: function (jqXHR) {
+                    handleAjaxError(jqXHR);
+                }
+            });
+        });
+
+        let currentPage = 0;
+        const pageSize = 100;
+        let hasMoreData = true;
+
+        function loadMoreData() {
+            if (!hasMoreData) return;
+
+            $.ajax({
+                url: '/system/bug/get-data',
+                method: 'GET',
+                data: { page: currentPage, pageSize: pageSize },
+                success: function (response) {
+                    if (currentPage === 0) {
+                        createTableHeader(response.columns);
+                    }
+                    if (response.data && response.data.length > 0) {
+                        response.data.forEach(row => {
+                            const rowElement = $('<tr></tr>');
+                            row.forEach(cell => {
+                                rowElement.append('<td>' + (cell || '') + '</td>');
+                            });
+                            $('#tableBody').append(rowElement);
+                        });
+                        currentPage++;
+                        hasMoreData = response.has_more;
+                    } else {
+                        $('#tableBody').append('<tr><td colspan="100%">No more data</td></tr>');
+                        hasMoreData = false;
+                    }
+                },
+                error: function (jqXHR) {
+                    handleAjaxError(jqXHR);
+                }
+            });
+        }
+
+        function createTableHeader(columns) {
+            $('#headerRow').empty();
+            columns.forEach(column => {
+                $('#headerRow').append('<th>' + column + '</th>');
+            });
+        }
+
+        $('#dataContent').on('scroll', function () {
+            if ($('#dataContent').scrollTop() + $('#dataContent').innerHeight() >= $('#dataContent')[0].scrollHeight - 10) {
+                loadMoreData();
+            }
+        });
+
+    });
+</script>
+
+</html>

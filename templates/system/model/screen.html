@@ -1,0 +1,504 @@
+<!doctype html>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>土壤湿度预测大屏</title>
+    <link rel="stylesheet" href="/static/index/css/index.css">
+    <style>
+        #data-display {
+            max-height: calc(100vh - 14vh); /* 设置最大高度为距离底部20vh */
+            overflow-y: auto; /* 添加垂直滚动条 */
+            overflow-x: auto; /* 添加水平滚动条以防内容过宽 */
+            padding: 10px; /* 添加内边距 */
+            width: 100%; /* 设置宽度为100% */
+            min-width: 900px; /* 增大最小宽度以适应更宽的表格 */
+        }
+/* 修改styles.css */
+.data-row {
+    /* 新增行间距属性 */
+    margin-bottom: 12px; /* 行间垂直间距 */
+}
+
+.data-cell {
+    /* 增加单元格内边距 */
+    padding: 8px 12px;  /* 上下/左右 内边距 */
+    /* 增加单元格间距 */
+    margin: 0 5px;      /* 左右外边距 */
+    /* 添加背景色增强区分度 */
+    background: rgba(0, 191, 255, 0.1);
+    border-radius: 4px;
+}
+
+/* 调整网格间隔 */
+.data-header,
+.data-row {
+    grid-template-columns: 240px repeat(4, 1fr); /* 加宽首列 */
+    gap: 30px 20px; /* 行间隙 列间隙 */
+}
+        table {
+            width: 100%; /* 表格宽度100% */
+            border-collapse: collapse; /* 合并边框 */
+            background-color: #073150; /* 表格背景色为深蓝色 */
+            border: none; /* 去掉表格外边框 */
+            text-align: center; /* 添加此行以使表格内容居中对齐 */
+        }
+
+        td {
+            border: 1px solid #ccc; /* 单元格边框 */
+            padding: 10px; /* 单元格内边距 */
+            background-color: #073150; /* 单元格背景色为深蓝色 */
+            color: white; /* 设置单元格文字颜色为白色 */
+            white-space: nowrap; /* 防止文字换行 */
+            width: 150px; /* 设置列宽为150px */
+        }
+
+        tr:nth-child(even) td {
+            background-color: #0a4e5c; /* 偶数行的单元格背景色为稍浅的蓝色 */
+        }
+
+        .value {
+            display: block; /* 使数字在文字下面显示 */
+            font-size: 1.5em; /* 增大数字的字体大小 */
+            color: #00BFFF; /* 设置为浅蓝色以适应背景颜色 */
+            margin-top: 3px; /* 减小上边距以减少文字和数字之间的间距 */
+            line-height: 1.2; /* 设置行高以增加可读性 */
+        }
+
+        .list li {
+            display: block; /* 使用块级布局 */
+            margin-bottom: 33px; /* 增加下边距以分隔每个列表项 */
+        }
+    </style>
+    <script src="/static/index/js/jquery.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
+    <script>
+        $(function () {
+            $('.myscroll').myScroll({
+                speed: 60, //数值越大，速度越慢
+                rowHeight: 38 //li的高度
+            });
+        })
+        $(document).ready(function () {
+            var whei = $(window).width()
+            $("html").css({
+                fontSize: whei / 22
+            });
+            $(window).resize(function () {
+                var whei = $(window).width();
+                $("html").css({
+                    fontSize: whei / 22
+                })
+            });
+        });
+    </script>
+</head>
+
+<body>
+
+<div class="main">
+    <!--头部-->
+    <div class="header">
+        <div class="header-left"></div>
+        <div class="header-cen" style="color: white;">
+            <h1>土壤湿度预测大屏</h1>
+        </div>
+        <div class="header-right" id="time" style="color:white;"></div>
+    </div>
+    <div class="content">
+        <div class="content-left fl" style="width: 26%;">
+            <div class="left-top">
+                <div class="title">
+                    <span>农作物重要指标</span>
+                </div>
+                <div class="list">
+                    <ul>
+                        <li>田间持水量<span class="value" style="color:#0066FF ;">12%</span></li>
+                        <li>日有效水含量<span class="value" style="color: #0066FF;">10%</span></li>
+                        <li>灌溉触发阈值<span class="value" style="color: #0066FF;">59%</span></li>
+                        <li>土壤水分饱和度<span class="value" style="color: #0066FF;">79%</span></li>
+                        <li> 作物生长阶段需水量<span class="value" style="color: #0066FF;">74%</span></li>
+                        <li>萎蔫点<span class="value" style="color: #0066FF;">9%</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="left-center">
+                <div class="title">
+                    <span>影响湿度占比</span>
+                </div>
+                <div class="allnav" id="ceshi1"></div>
+            </div>
+            <div class="left-bottom">
+                <div class="title">
+                    <span>土地湿度等级</span>
+                </div>
+                <div class="allnav" id="ceshi2"></div>
+            </div>
+        </div>
+        <div class="content-center fl" style="height: 84vh; width: 46%;">
+            <!--头部-->
+            <div id="data-display"></div>
+        </div>
+        <!--右边-->
+        <div class="content-right fr" style="width: 28%;">
+            <!--右上-->
+            <div class="right-top">
+                <div class="title">
+                    <span>实时气象数据</span>
+                </div>
+                <!--选项卡内容-->
+                <div id="tab_content">
+                    <div class="dom" style="display: block">
+                        <a href="https://data.cma.cn/data/online/t/1" target="_blank">
+                            <img src="/uploads/image/img.png" alt="国家气象局"
+                                 style="width: 100%; height: 230px !important;">
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <!--右中-->
+             <div class="right-center">
+                <div class="title">
+                    <span>未来24h湿度预测</span>
+                </div>
+                <div class="allnav" id="ceshi8"></div>
+            </div>
+            <div class="right-bottom">
+                <div class="title">
+                    <span>数据采集情况</span>
+                </div>
+                <div class="right-bottom-t">
+                    <div class="b-left" id="ceshi3" ></div>
+                    <div class="b-cent" id="ceshi4" ></div>
+                    <div class="b-right" id="ceshi5"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script src="/static/index/js/echarts.min.js"></script>
+<script src="/static/index/js/jquery.min.js"></script>
+<!--<script src="js/data01.js"></script>-->
+<!--<script src="js/mapIndex.js"></script>-->
+
+
+<script src="/static/index/js/echart.js"></script>
+<script src="/static/index/js/fontscroll.js"></script>
+
+
+<script>
+    //顶部时间
+    function getTime() {
+        var myDate = new Date();
+        var myYear = myDate.getFullYear(); //获取完整的年份(4位,1970-????)
+        var myMonth = myDate.getMonth() + 1; //获取当前月份
+        var myToday = myDate.getDate(); //获取当前日(1-31)
+        var myDay = myDate.getDay(); //获取当前星期X(0-6,0代表星期天)
+        var myHour = myDate.getHours(); //获取当前小时数(0-23)
+        var myMinute = myDate.getMinutes(); //获取当前分钟数(0-59)
+        var mySecond = myDate.getSeconds(); //获取当前秒数(0-59)
+        var week = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+        var nowTime;
+
+        nowTime = myYear + '-' + fillZero(myMonth) + '-' + fillZero(myToday) + '&nbsp;&nbsp;' + fillZero(myHour) + ':' + fillZero(myMinute) + ':' + fillZero(mySecond) + '&nbsp;&nbsp;' + week[myDay] + '&nbsp;&nbsp;';
+        //console.log(nowTime);
+        $('#time').html(nowTime);
+    };
+
+    function fillZero(str) {
+        var realNum;
+        if (str < 10) {
+            realNum = '0' + str;
+        } else {
+            realNum = str;
+        }
+        return realNum;
+    }
+
+    setInterval(getTime, 1000);
+</script>
+<!-- 首先在HTML中引入xlsx库 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const url = '/uploads/处理后的土壤湿度数据.xlsx';
+    const container = document.querySelector('#data-display');
+
+    // 容器样式设置（完全透明）
+    container.style.cssText = `
+        height: 100%;
+        overflow: hidden;
+        font-family: 'Roboto Mono', monospace;
+        background: transparent !important;
+        position: relative; /* 创建堆叠上下文，避免遮挡右侧标题 */
+        z-index: 0;
+        font-size: 24px;
+    `;
+
+    // 滚动参数优化
+    function startAutoScroll(element) {
+        let scrollInterval;
+        const scrollStep = 1.2 // 减小滚动步长，从1.5改为0.5
+        const scrollDelay = 40; // 增加滚动间隔，从30ms改为50ms
+
+        function animateScroll() {
+            const atBottom = element.scrollTop >= (element.scrollHeight - element.clientHeight - 5);
+            element.scrollTop = atBottom ? 0 : element.scrollTop + scrollStep;
+        }
+
+        scrollInterval = setInterval(animateScroll, scrollDelay);
+        element.addEventListener('mouseover', () => clearInterval(scrollInterval));
+        element.addEventListener('mouseout', () => scrollInterval = setInterval(animateScroll, scrollDelay));
+    }
+
+    fetch(url)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            return response.arrayBuffer();
+        })
+        .then(buffer => {
+            if (!buffer || buffer.byteLength === 0) {
+                throw new Error('文件为空或无效');
+            }
+            
+            console.log('Excel文件大小:', buffer.byteLength, 'bytes');
+            
+            const workbook = XLSX.read(buffer, { type: 'array' });
+            
+            if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+                throw new Error('Excel文件中没有找到工作表');
+            }
+            
+            console.log('工作表名称:', workbook.SheetNames);
+            
+            const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+            const data = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+            
+            console.log('总数据行数:', data.length);
+            console.log('数据示例:', data.slice(0, 3));
+            
+            if (!data || data.length === 0) {
+                throw new Error('Excel文件中没有数据');
+            }
+            
+            if (data.length === 1) {
+                throw new Error('Excel文件只有表头，没有数据行');
+            }
+            
+            const rows = data.slice(0, 61); // 取前61行（包括表头）
+
+            // 创建主容器
+            const wrapper = document.createElement('div');
+            wrapper.style.cssText = `
+                height: 100%;
+                overflow: hidden;
+                position: relative;
+                width: fit-content; /* 让容器宽度自适应内容 */
+                min-width: 680px; /* 增大最小宽度 */
+                max-width: 100%; /* 不超过父容器 */
+                z-index: 0; /* 降低层级，避免越界遮挡 */
+            `;
+
+            // 固定表头实现
+            const header = document.createElement('div');
+            header.style.cssText = `
+                position: sticky;
+                top: 0;
+                display: grid;
+                grid-template-columns: 200px 140px 150px 150px; /* 增大列宽 */
+                gap: 12px;
+                padding: 10px 15px;
+                background: #0066FF;
+                color: #FFFFFF;
+                z-index: 1; /* 不要遮住右侧标题 */
+                font-size: 22px;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+                border-radius: 4px 4px 0 0;
+                width: fit-content; /* 让宽度自适应内容 */
+                max-width: 100%; /* 不超过容器宽度 */
+            `;
+            // 生成表头（强制显示4列）
+            for (let index = 0; index < 4; index++) {
+                const headerText = data[0][index] != null ? data[0][index] : `列${index + 1}`;
+                const cell = document.createElement('div');
+                cell.textContent = headerText;
+                cell.style.cssText = `
+                    display: flex;
+                    align-items: center;
+                    justify-content: ${index === 0 ? 'center' : 'flex-start'};
+                    min-width: ${index === 0 ? '200px' : index === 1 ? '140px' : '150px'};
+                    max-width: ${index === 0 ? '200px' : index === 1 ? '140px' : '150px'};
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    color: white;
+                    font-weight: bold;
+                    font-size: 22px;
+                `;
+                header.appendChild(cell);
+            }
+
+            // 数据内容容器
+            const content = document.createElement('div');
+            content.style.cssText = `
+                padding: '8px 0';
+                overflow-y: scroll; /* 允许垂直滚动 */
+                overflow-x: hidden; /* 隐藏水平滚动条 */
+                max-height: calc(100% - 60px); /* 减去表头的高度 */
+                -ms-overflow-style: none;  /* IE 10+ */
+                scrollbar-width: none;  /* Firefox */
+            `;
+            content.addEventListener('wheel', function(e) {
+                e.preventDefault();
+            });
+
+            // 格式化日期显示（处理多种日期格式）
+            function formatExcelDate(val){
+                if (!val) return '';
+                const str = String(val);
+                
+                // 如果是数字（Excel日期序列）
+                const num = Number(val);
+                if (!isNaN(num) && num > 40000) { // Excel日期通常大于40000
+                    const d = new Date((num - 25569) * 86400 * 1000);
+                    const y = d.getFullYear();
+                    const m = String(d.getMonth() + 1).padStart(2,'0');
+                    const day = String(d.getDate()).padStart(2,'0');
+                    const h = String(d.getHours()).padStart(2,'0');
+                    const min = String(d.getMinutes()).padStart(2,'0');
+                    return `${y}-${m}-${day} ${h}:${min}`;
+                }
+                
+                // 如果是文本格式的日期时间（如"2025/1/20 15:00"）
+                if (str.includes('/')) {
+                    try {
+                        if (str.includes(':')) {
+                            // 包含时间
+                            const [datePart, timePart] = str.split(' ');
+                            const [year, month, day] = datePart.split('/');
+                            const [hour, minute] = timePart.split(':');
+                            return `${year}-${month.padStart(2,'0')}-${day.padStart(2,'0')} ${hour.padStart(2,'0')}:${minute}`;
+                        } else {
+                            // 只有日期
+                            const [year, month, day] = str.split('/');
+                            return `${year}-${month.padStart(2,'0')}-${day.padStart(2,'0')}`;
+                        }
+                    } catch (e) {
+                        return str;
+                    }
+                }
+                
+                return str;
+            }
+
+            // 生成数据行（确保跳过表头行，强制显示4列）
+            rows.slice(1).forEach((row, rowIndex) => {
+                const line = document.createElement('div');
+                line.style.cssText = `
+                    display: grid;
+                    grid-template-columns: 200px 140px 150px 150px; /* 与表头保持一致 */
+                    gap: 12px;
+                    padding: 8px 15px;
+                    font-size: 20px;
+                    color: #00BFFF;
+                    width: fit-content; /* 让宽度自适应内容 */
+                    max-width: 100%; /* 不超过容器宽度 */
+                `; // 移除了border-bottom样式
+
+                // 强制显示4列，不足的补空字符串
+                for (let index = 0; index < 4; index++) {
+                    const cellData = (row && row[index] != null) ? row[index] : '';
+                    const cell = document.createElement('div');
+                    // 第一列为日期，做格式化显示
+                    const displayText = index === 0 ? formatExcelDate(cellData) : cellData;
+                    cell.textContent = displayText;
+                    
+                    cell.style.cssText = `
+                        display: flex;
+                        align-items: center;
+                        justify-content: ${index === 0 ? 'center' : 'flex-start'};
+                        min-width: ${index === 0 ? '200px' : index === 1 ? '140px' : '150px'};
+                        max-width: ${index === 0 ? '200px' : index === 1 ? '140px' : '150px'};
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                        white-space: nowrap;
+                        color: #00BFFF;
+                        font-size: ${index === 0 ? '18px' : '20px'};
+                    `;
+                    line.appendChild(cell);
+                }
+
+                // 悬停效果（无背景色）
+                line.addEventListener('mouseover', () => {
+                    line.style.filter = 'brightness(130%)';
+                    line.style.transform = 'scale(1.02)';
+                    line.style.zIndex = '1';  // 确保悬停行在最上层
+                });
+                line.addEventListener('mouseout', () => {
+                    line.style.filter = 'brightness(100%)';
+                    line.style.transform = 'scale(1)';
+                    line.style.zIndex = 'auto';  // 恢复默认z-index
+                });
+                content.appendChild(line);
+            });
+
+            // 组装元素
+            wrapper.appendChild(header);
+            wrapper.appendChild(content);
+            container.appendChild(wrapper);
+
+            // 启动滚动
+            setTimeout(() => {
+                if (content.scrollHeight > wrapper.clientHeight) {
+                    startAutoScroll(content);
+                }
+            }, 500);
+        })
+        .catch(error => {
+            console.error('加载土壤湿度数据失败:', error);
+            
+            let errorMessage = '数据加载失败';
+            if (error.message.includes('404')) {
+                errorMessage = '土壤湿度数据文件未找到';
+            } else if (error.message.includes('403')) {
+                errorMessage = '没有权限访问数据文件';
+            } else if (error.message.includes('500')) {
+                errorMessage = '服务器处理数据时出错';
+            } else {
+                errorMessage = `错误: ${error.message}`;
+            }
+            
+            container.innerHTML = `
+                <div style="color:#FF6B6B;padding:20px;text-align:center;font-size:18px;">
+                    <div style="margin-bottom:15px;">⚠️ ${errorMessage}</div>
+                    <div style="font-size:14px;color:#FFB366;">
+                        请检查：<br>
+                        1. Excel文件是否存在<br>
+                        2. 文件是否有读取权限<br>
+                        3. 文件格式是否正确<br>
+                        4. 网络连接是否正常
+                    </div>
+                    <div style="margin-top:15px;font-size:12px;color:#999;">
+                        详细错误信息请查看浏览器控制台
+                    </div>
+                </div>
+            `;
+        });
+});
+
+
+</script>
+
+
+
+
+</body>
+
+</html>

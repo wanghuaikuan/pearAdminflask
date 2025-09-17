@@ -1,63 +1,129 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>首页</title>
+    <title>农情智能管理系统 - 水稻预测</title>
     {% include 'system/common/header.html' %}
     <link rel="stylesheet" href="{{ url_for('static', filename='system/admin/css/other/console1.css') }}"/>
 
-    <!-- 主 题 更 换 -->
-    <style id="pearadmin-bg-color"></style>
+    <!-- 农情主题样式 -->
+    <style id="pearadmin-bg-color">
+        .pear-container {
+            background: linear-gradient(135deg, #e8f5e8 0%, #f0fdf4 100%);
+            margin: 10px;
+            min-height: calc(100vh - 20px);
+        }
+        
+        .top-panel {
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(34, 197, 94, 0.1);
+            transition: all 0.3s ease;
+            border: 1px solid rgba(34, 197, 94, 0.1);
+        }
+        
+        .top-panel:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(34, 197, 94, 0.15);
+        }
+        
+        .agriculture-panel {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            color: white;
+        }
+        
+        .weather-panel {
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+            color: white;
+        }
+        
+        .data-panel {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+        }
+        
+        .analysis-panel {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+            color: white;
+        }
+        
+        .agriculture-panel .layui-card-header,
+        .weather-panel .layui-card-header,
+        .data-panel .layui-card-header,
+        .analysis-panel .layui-card-header {
+            color: white;
+            font-weight: 600;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .top-panel-number {
+            color: white !important;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .layui-card {
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            border: none;
+        }
+        
+        .welcome-banner {
+            background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .welcome-banner h2 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        
+        .welcome-banner p {
+            margin: 8px 0 0 0;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        
+        .agriculture-icon {
+            font-size: 28px;
+            color: #22c55e;
+        }
+    </style>
 </head>
 <body class="pear-container">
 <div>
+    <!-- 欢迎横幅 -->
+    <div class="welcome-banner">
+        <h2>🌱 农情智能管理系统</h2>
+        <p>智慧农业 · 科技兴农 · 数据驱动决策</p>
+    </div>
+    
     <div class="layui-row layui-col-space10">
         <div class="layui-col-xs6 layui-col-md3">
-            <div class="layui-card top-panel">
-                <div class="layui-card-header">今日访问</div>
+            <div class="layui-card top-panel agriculture-panel">
+                <div class="layui-card-header">🌾 作物监测</div>
                 <div class="layui-card-body">
                     <div class="layui-row layui-col-space5">
-                        <div class="layui-col-xs8 layui-col-md8 top-panel-number" style="color: #28333E;" id="value1">
+                        <div class="layui-col-xs8 layui-col-md8 top-panel-number" id="value1">
                             0
                         </div>
                         <div class="layui-col-xs4 layui-col-md4 top-panel-tips">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="icon" viewBox="0 0 1024 1024" width="200"
-                                 height="200" t="1591462258798"
-                                 p-id="942" version="1.1">
-                                <path fill="#fcc66f"
-                                      d="M 262.7 835 c -15.3 0 -28.1 -11.4 -29.8 -26.6 L 174.1 291 c -0.6 -5.1 1 -10.2 4.5 -14 s 8.3 -6 13.4 -6 h 640 c 5.1 0 10 2.2 13.4 6 s 5 8.9 4.5 14 l -58.8 517.4 c -1.7 15.2 -14.5 26.6 -29.8 26.6 H 262.7 Z"
-                                      p-id="943"/>
-                                <path fill="#ffd79c"
-                                      d="M 802 289 l -58.8 517.4 c -0.7 6.1 -5.8 10.6 -11.9 10.6 h 30 c 6.1 0 11.2 -4.6 11.9 -10.6 L 832 289 h -30 Z"
-                                      p-id="944"/>
-                                <path fill="#f56e73"
-                                      d="M 164 307 c -16.5 0 -30 -13.5 -30 -30 v -58 c 0 -16.5 13.5 -30 30 -30 h 696 c 16.5 0 30 13.5 30 30 v 58 c 0 16.5 -13.5 30 -30 30 H 164 Z"
-                                      p-id="945"/>
-                                <path fill="#ffa1a8"
-                                      d="M 860 207 h -30 c 6.6 0 12 5.4 12 12 v 58 c 0 6.6 -5.4 12 -12 12 h 30 c 6.6 0 12 -5.4 12 -12 v -58 c 0 -6.6 -5.4 -12 -12 -12 Z"
-                                      p-id="946"/>
-                                <path fill="#65c8ff"
-                                      d="M 190.9 651.5 c -31.4 0 -56.9 -25.5 -56.9 -56.9 V 219 c 0 -16.5 13.5 -30 30 -30 h 466.2 c 9.9 0 18 8.1 18 18 v 301.1 c 0 34.7 -28.2 62.9 -62.9 62.9 s -62.9 -28.2 -62.9 -62.9 V 393.5 c 0 -23.2 -18.8 -42 -42 -42 s -42 18.8 -42 42 v 68.1 c 0 29.4 -23.9 53.4 -53.4 53.4 s -53.4 -23.9 -53.4 -53.4 v -68.1 c 0 -23.2 -18.8 -42 -42 -42 s -42 18.8 -42 42 v 201.1 c 0.1 31.4 -25.4 56.9 -56.7 56.9 Z"
-                                      p-id="947"/>
-                                <path fill="#b3eaff"
-                                      d="M 277.8 321.5 c -33.1 0 -60 26.9 -60 60 v 201.1 c 0 21.5 -17.4 38.9 -38.9 38.9 c -7.7 0 -14.8 -2.2 -20.8 -6.1 c 6.9 10.9 19 18.1 32.8 18.1 c 21.5 0 38.9 -17.4 38.9 -38.9 V 393.5 c 0 -33.1 26.9 -60 60 -60 c 13.5 0 25.9 4.5 36 12 c -11 -14.5 -28.4 -24 -48 -24 Z M 618.3 207 v 289.1 c 0 24.8 -20.1 44.9 -44.9 44.9 c -9.3 0 -18 -2.8 -25.2 -7.7 c 8.1 11.9 21.7 19.7 37.2 19.7 c 24.8 0 44.9 -20.1 44.9 -44.9 V 207 h -12 Z M 468.5 321.5 c -33.1 0 -60 26.9 -60 60 v 68.1 c 0 19.5 -15.8 35.4 -35.4 35.4 c -6.7 0 -12.9 -1.9 -18.3 -5.1 c 6.2 10.2 17.4 17.1 30.3 17.1 c 19.5 0 35.4 -15.8 35.4 -35.4 v -68.1 c 0 -33.1 26.9 -60 60 -60 c 13.5 0 25.9 4.5 36 12 c -11 -14.5 -28.4 -24 -48 -24 Z"
-                                      p-id="948"/>
-                                <path fill="#453b56" d="M 698 729.4 m -18 0 a 18 18 0 1 0 36 0 a 18 18 0 1 0 -36 0 Z"
-                                      p-id="949"/>
-                                <path fill="#453b56"
-                                      d="M 860 171 H 632.5 v 0.1 c -0.7 0 -1.5 -0.1 -2.2 -0.1 H 164 c -26.5 0 -48 21.5 -48 48 v 375.6 c 0 41.3 33.6 74.9 74.9 74.9 c 2.7 0 5.4 -0.2 8.1 -0.5 l 16 141.4 c 2.8 24.3 23.3 42.6 47.7 42.6 h 498.6 c 24.4 0 44.9 -18.3 47.7 -42.6 l 55.2 -485.6 c 24.5 -2.1 43.8 -22.7 43.8 -47.8 v -58 c 0 -26.5 -21.5 -48 -48 -48 Z M 190.9 633.5 c -21.5 0 -38.9 -17.4 -38.9 -38.9 V 219 c 0 -6.6 5.4 -12 12 -12 h 466.3 v 301.1 c 0 24.8 -20.1 44.9 -44.9 44.9 c -24.8 0 -44.9 -20.1 -44.9 -44.9 V 393.5 c 0 -33.1 -26.9 -60 -60 -60 s -60 26.9 -60 60 v 68.1 c 0 19.5 -15.8 35.4 -35.4 35.4 c -19.5 0 -35.4 -15.8 -35.4 -35.4 v -68.1 c 0 -33.1 -26.9 -60 -60 -60 s -60 26.9 -60 60 v 201.1 c 0.1 21.5 -17.4 38.9 -38.8 38.9 Z m 582.3 172.9 c -0.7 6.1 -5.8 10.6 -11.9 10.6 H 262.7 c -6.1 0 -11.2 -4.6 -11.9 -10.6 l -6.7 -59 h 396.6 c 9.9 0 18 -8.1 18 -18 s -8.1 -18 -18 -18 H 240 l -6.3 -55.4 c 19.3 -13.6 32.1 -36 32.1 -61.3 V 393.5 c 0 -13.2 10.8 -24 24 -24 s 24 10.8 24 24 v 68.1 c 0 39.4 32 71.4 71.4 71.4 s 71.4 -32 71.4 -71.4 v -68.1 c 0 -13.2 10.8 -24 24 -24 s 24 10.8 24 24 v 114.6 c 0 44.6 36.3 80.9 80.9 80.9 c 44.6 0 80.9 -36.3 80.9 -80.9 V 325 h 161.7 l -54.9 481.4 Z M 872 277 c 0 6.6 -5.4 12 -12 12 H 666.3 v -82 H 860 c 6.6 0 12 5.4 12 12 v 58 Z"
-                                      p-id="950"/>
-                            </svg>
+                            <i class="layui-icon layui-icon-location" style="font-size: 32px; color: rgba(255,255,255,0.8);"></i>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
         <div class="layui-col-xs6 layui-col-md3">
-            <div class="layui-card top-panel">
-                <div class="layui-card-header">提交次数</div>
+            <div class="layui-card top-panel weather-panel">
+                <div class="layui-card-header">🌡️ 环境数据</div>
                 <div class="layui-card-body">
                     <div class="layui-row layui-col-space5">
-                        <div class="layui-col-xs8 layui-col-md8 top-panel-number" style="color: #28333E;" id="value2">
+                        <div class="layui-col-xs8 layui-col-md8 top-panel-number" id="value2">
                             0
                         </div>
                         <div class="layui-col-xs4 layui-col-md4 top-panel-tips">
@@ -93,11 +159,11 @@
             </div>
         </div>
         <div class="layui-col-xs6 layui-col-md3">
-            <div class="layui-card top-panel">
-                <div class="layui-card-header">下载数量</div>
+            <div class="layui-card top-panel data-panel">
+                <div class="layui-card-header">📊 数据分析</div>
                 <div class="layui-card-body">
                     <div class="layui-row layui-col-space5">
-                        <div class="layui-col-xs8 layui-col-md8 top-panel-number" style="color: #28333E;" id="value3">
+                        <div class="layui-col-xs8 layui-col-md8 top-panel-number" id="value3">
                             0
                         </div>
                         <div class="layui-col-xs4 layui-col-md4  top-panel-tips">
@@ -127,11 +193,11 @@
             </div>
         </div>
         <div class="layui-col-xs6 layui-col-md3">
-            <div class="layui-card top-panel">
-                <div class="layui-card-header">流量统计</div>
+            <div class="layui-card top-panel analysis-panel">
+                <div class="layui-card-header">🤖 AI 识别</div>
                 <div class="layui-card-body">
                     <div class="layui-row layui-col-space5">
-                        <div class="layui-col-xs8 layui-col-md8 top-panel-number" style="color: #28333E;" id="value4">
+                        <div class="layui-col-xs8 layui-col-md8 top-panel-number" id="value4">
                             0
                         </div>
                         <div class="layui-col-xs4 layui-col-md4 top-panel-tips">
@@ -165,6 +231,9 @@
     <div class="layui-row layui-col-space10">
         <div class="layui-col-md9">
             <div class="layui-card">
+                <div class="layui-card-header" style="background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); color: white; border-radius: 12px 12px 0 0;">
+                    📈 农情数据趋势分析
+                </div>
                 <div class="layui-card-body">
                     <div class="layui-tab custom-tab layui-tab-brief" lay-filter="docDemoTabBrief">
                         <div id="echarts-records" style="background-color:#ffffff;min-height:400px;padding: 10px"></div>
@@ -172,73 +241,42 @@
                 </div>
             </div>
             <div class="layui-card">
-                <div class="layui-card-header">动态</div>
+                <div class="layui-card-header" style="background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%); color: white;">
+                    🌱 农情动态
+                </div>
                 <div class="layui-card-body">
                     <dl class="layuiadmin-card-status">
                         <dd>
-                            <div class="layui-status-img"><a href="javascript:;"><img
-                                    style="width: 32px;height: 32px;border-radius: 50px;"
-                                    src="{{ url_for('static', filename='system/admin/images/avatar.jpg') }}"></a></div>
+                            <div class="layui-status-img">
+                                <a href="javascript:;">
+                                    <i class="layui-icon layui-icon-location" style="font-size: 28px; color: #22c55e;"></i>
+                                </a>
+                            </div>
                             <div>
-                                <p>七彩枫叶 在 <a class="pear-text" lay-href="https://gitee.com/Jmysy/Pear-Admin-Layui">Pear
-                                    Admin 专区</a> 回答问题</p>
-                                <span>几秒前</span>
+                                <p>农情管理员 在 <a class="pear-text" style="color: #22c55e;">作物监测区域</a> 更新了病虫害检测数据</p>
+                                <span>2小时前</span>
                             </div>
                         </dd>
                         <dd>
-                            <div class="layui-status-img"><a href="javascript:;"><img
-                                    style="width: 32px;height: 32px;border-radius: 50px;"
-                                    src="{{ url_for('static', filename='system/admin/images/avatar.jpg') }}"></a></div>
+                            <div class="layui-status-img">
+                                <a href="javascript:;">
+                                    <i class="layui-icon layui-icon-survey" style="font-size: 28px; color: #22c55e;"></i>
+                                </a>
+                            </div>
                             <div>
-                                <p>简 在 <a class="pear-text" lay-href="https://gitee.com/Jmysy/Pear-Admin-Layui">Pear
-                                    Admin 专区</a> 进行了 <a class="pear-text"
-                                                        lay-href="http://fly.layui.com/vipclub/list/layuiadmin/column/quiz/">提问</a>
-                                </p>
-                                <span>2天前</span>
+                                <p>系统自动检测 在 <a class="pear-text" style="color: #22c55e;">环境监测站</a> 记录了 <a class="pear-text" style="color: #22c55e;">温湿度异常</a> 警报</p>
+                                <span>5小时前</span>
                             </div>
                         </dd>
                         <dd>
-                            <div class="layui-status-img"><a href="javascript:;"><img
-                                    style="width: 32px;height: 32px;border-radius: 50px;"
-                                    src="{{ url_for('static', filename='system/system/images/avatar.jpg') }}"></a></div>
-                            <div>
-                                <p>恒宇少年 将 <a class="pear-text" lay-href="https://gitee.com/Jmysy/Pear-Admin-Layui">Pear
-                                    Admin </a> 更新至 2.3.0 版本</p>
-                                <span>7天前</span>
+                            <div class="layui-status-img">
+                                <a href="javascript:;">
+                                    <i class="layui-icon layui-icon-camera" style="font-size: 28px; color: #22c55e;"></i>
+                                </a>
                             </div>
-                        </dd>
-                        <dd>
-                            <div class="layui-status-img"><a href="javascript:;"><img
-                                    style="width: 32px;height: 32px;border-radius: 50px;"
-                                    src="{{ url_for('static', filename='system/admin/images/avatar.jpg') }}"></a></div>
                             <div>
-                                <p>如花 在 <a class="pear-text" lay-href="https://gitee.com/Jmysy/Pear-Admin-Layui">Pear
-                                    Admin 社区</a> 发布了 <a class="pear-text"
-                                                        lay-href="http://fly.layui.com/column/suggest/">建议</a></p>
-                                <span>7天前</span>
-                            </div>
-                        </dd>
-                        <dd>
-                            <div class="layui-status-img"><a href="javascript:;"><img
-                                    style="width: 32px;height: 32px;border-radius: 50px;"
-                                    src="{{ url_for('static', filename='system/admin/images/avatar.jpg') }}"></a></div>
-                            <div>
-                                <p>就眠仪式 在 <a class="pear-text" lay-href="https://gitee.com/Jmysy/Pear-Admin-Layui">Pear
-                                    Admin 社区</a> 发布了 <a class="pear-text"
-                                                        lay-href="http://fly.layui.com/column/suggest/">建议</a></p>
-                                <span>8天前</span>
-                            </div>
-                        </dd>
-                        <dd>
-                            <div class="layui-status-img"><a href="javascript:;"><img
-                                    style="width: 32px;height: 32px;border-radius: 50px;"
-                                    src="{{ url_for('static', filename='system/admin/images/avatar.jpg') }}"></a></div>
-                            <div>
-                                <p>贤心 在 <a class="pear-text" lay-href="https://gitee.com/Jmysy/Pear-Admin-Layui">Pear
-                                    Admin 专区</a> 进行了 <a class="pear-text"
-                                                        lay-href="http://fly.layui.com/vipclub/list/layuiadmin/column/quiz/">提问</a>
-                                </p>
-                                <span>8天前</span>
+                                <p>AI识别系统 完成了 <a class="pear-text" style="color: #22c55e;">稻飞虱识别</a> 任务，检测到3个疑似区域</p>
+                                <span>1天前</span>
                             </div>
                         </dd>
                     </dl>
@@ -247,44 +285,53 @@
         </div>
         <div class="layui-col-md3">
             <div class="layui-card">
-                <div class="layui-card-header">最近更新</div>
+                <div class="layui-card-header" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white;">
+                    🔄 系统更新
+                </div>
                 <div class="layui-card-body">
                     <ul class="list">
-                        <li class="list-item"><span class="title">优化代码格式</span><span
-                                class="footer">2020-06-04 11:28</span></li>
-                        <li class="list-item"><span class="title">新增消息组件</span><span
-                                class="footer">2020-06-01 04:23</span></li>
-                        <li class="list-item"><span class="title">移动端兼容</span><span
-                                class="footer">2020-05-22 21:38</span></li>
-                        <li class="list-item"><span class="title">系统布局优化</span><span
-                                class="footer">2020-05-15 14:26</span></li>
-                        <li class="list-item"><span class="title">兼容多系统菜单模式</span><span
-                                class="footer">2020-05-13 16:32</span></li>
-                        <li class="list-item"><span class="title">兼容多标签页切换</span><span
-                                class="footer">2019-12-9 14:58</span></li>
-                        <li class="list-item"><span class="title">扩展下拉组件</span><span
-                                class="footer">2019-12-7 9:06</span></li>
-                        <li class="list-item"><span class="title">扩展卡片样式</span><span
-                                class="footer">2019-12-1 10:26</span></li>
+                        <li class="list-item"><span class="title">🌾 作物生长模型优化</span><span
+                                class="footer">2025-03-26 11:28</span></li>
+                        <li class="list-item"><span class="title">🤖 AI病虫害识别升级</span><span
+                                class="footer">2025-03-26 04:23</span></li>
+                        <li class="list-item"><span class="title">📱 移动端数据采集</span><span
+                                class="footer">2025-03-25 21:38</span></li>
+                        <li class="list-item"><span class="title">🌡️ 环境监测扩展</span><span
+                                class="footer">2025-03-23 14:26</span></li>
+                        <li class="list-item"><span class="title">📊 数据分析算法更新</span><span
+                                class="footer">2025-03-22 16:32</span></li>
+                        <li class="list-item"><span class="title">🔍 图像识别精度提升</span><span
+                                class="footer">2025-03-21 14:58</span></li>
+                        <li class="list-item"><span class="title">💾 数据存储优化</span><span
+                                class="footer">2025-03-21 9:06</span></li>
+                        <li class="list-item"><span class="title">🎯 预警系统完善</span><span
+                                class="footer">2025-03-21 10:26</span></li>
                     </ul>
                 </div>
             </div>
             <div class="layui-card">
-                <div class="layui-card-header">
-                    链接
+                <div class="layui-card-header" style="background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); color: white;">
+                    🔗 农情系统
                 </div>
                 <div class="layui-card-body">
-                    <a target="_blank" href="http://www.pearadmin.com"
-                       class="pear-btn pear-btn-primary  layui-btn-fluid"
-                       style="margin-top: 8px;height: 50px;line-height: 50px;">官 网</a>
+                    <a target="_blank" href=""
+                       class="pear-btn pear-btn-primary layui-btn-fluid"
+                       style="margin-top: 8px;height: 50px;line-height: 50px;background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);border:none;border-radius:8px;">
+                       🌾 农情智能化标准解析系统
+                    </a>
                     <br/>
-                    <a target="_blank" href="https://gitee.com/pear-admin/Pear-Admin-Layui"
-                       class="pear-btn pear-btn-warming  layui-btn-fluid"
-                       style="margin-top: 8px;height: 50px;line-height: 50px;">下 载</a>
+                    <a target="_blank" href="http://inverting.natapp1.cc/"
+                       class="pear-btn pear-btn-warming layui-btn-fluid"
+                       style="margin-top: 8px;height: 50px;line-height: 50px;background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);border:none;border-radius:8px;">
+                       📊 农情反演模型系统
+                    </a>
                     <br/>
-                    <a target="_blank" href="https://gitee.com/pear-admin/pear-admin-flask"
-                       class="pear-btn pear-btn-danger  layui-btn-fluid"
-                       style="margin-top: 8px;height: 50px;line-height: 50px;">后 端</a>
+                    <a target="_blank" href="/system/video/main"
+                       class="pear-btn pear-btn-normal layui-btn-fluid"
+                       style="margin-top: 8px;height: 50px;line-height: 50px;background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);border:none;border-radius:8px;color:white;">
+                       🎥 AI视频检测系统
+                    </a>
+                    <br/>
                 </div>
             </div>
         </div>
@@ -293,121 +340,176 @@
 <!--</div>-->
 {% include 'system/common/footer.html' %}
 <script>
-  layui.use(['layer', 'echarts', 'element', 'count'], function () {
-    var $ = layui.jquery,
-      layer = layui.layer,
-      element = layui.element,
-      count = layui.count,
-      echarts = layui.echarts
+    layui.use(['layer', 'echarts', 'element', 'count'], function () {
+        var $ = layui.jquery,
+            layer = layui.layer,
+            element = layui.element,
+            count = layui.count,
+            echarts = layui.echarts
 
-    count.up('value1', {
-      time: 4000,
-      num: 440.34,
-      bit: 2,
-      regulator: 50
-    })
-
-    count.up('value2', {
-      time: 4000,
-      num: 236.30,
-      bit: 2,
-      regulator: 50
-    })
-
-    count.up('value3', {
-      time: 4000,
-      num: 634.43,
-      bit: 2,
-      regulator: 50
-    })
-
-    count.up('value4', {
-      time: 4000,
-      bit: 2,
-      num: 373.23,
-      regulator: 50
-    })
-
-    var echartsRecords = echarts.init(document.getElementById('echarts-records'), 'walden')
-
-    var option = {
-      tooltip: {
-        trigger: 'axis'
-      },
-      xAxis: [{
-        type: 'category',
-        data: ['2019-01', '2019-02', '2019-03', '2019-04', '2019-05', '2019-06'],
-        axisLine: {
-          lineStyle: {
-            color: '#999'
-          }
+        function getToday() {
+            const date = new Date()
+            return [
+                date.getFullYear(),
+                (date.getMonth() + 1).toString().padStart(2, '0'),
+                date.getDate().toString().padStart(2, '0')
+            ].join('-')
         }
-      }],
-      yAxis: [{
-        type: 'value',
-        splitNumber: 4,
-        splitLine: {
-          lineStyle: {
-            type: 'dashed',
-            color: '#DDD'
-          }
-        },
-        axisLine: {
-          show: false,
-          lineStyle: {
-            color: '#333'
-          },
-        },
-        nameTextStyle: {
-          color: '#999'
-        },
-        splitArea: {
-          show: false
-        }
-      }],
-      series: [{
-        name: '课时',
-        type: 'line',
-        data: [23, 60, 20, 36, 23, 85],
-        lineStyle: {
-          normal: {
-            width: 8,
-            color: {
-              type: 'linear',
 
-              colorStops: [{
-                offset: 0,
-                color: '#A9F387' // 0% 处的颜色
-              }, {
-                offset: 1,
-                color: '#48D8BF' // 100% 处的颜色
-              }],
-              globalCoord: false // 缺省为 false
+        let counter = localStorage.getItem('dailyCounter')
+        const lastUpdate = localStorage.getItem('lastUpdateDate')
+
+        // 如果日期变化或首次访问，重置计数器
+        if (!counter || lastUpdate !== getToday()) {
+            counter = 0
+            localStorage.setItem('lastUpdateDate', getToday())
+        }
+
+        // 计数器自增并保存
+        counter++
+        localStorage.setItem('dailyCounter', counter)
+        count.up('value1', {
+            time: 3000,
+            num: Number(counter),
+            regulator: 50
+        })
+
+        count.up('value2', {
+            time: 3000,
+            num: 236,
+            regulator: 50
+        })
+
+        count.up('value3', {
+            time: 3000,
+            num: 634+counter,
+            regulator: 50
+        })
+
+        count.up('value4', {
+            time: 3000,
+            bit: 0,
+            num: 152,
+            regulator: 50
+        })
+
+        var echartsRecords = echarts.init(document.getElementById('echarts-records'), 'walden')
+
+        var option = {
+            tooltip: {
+                trigger: 'axis',
+                backgroundColor: 'rgba(34, 197, 94, 0.9)',
+                borderColor: '#22c55e',
+                textStyle: {
+                    color: '#fff'
+                }
             },
-            shadowColor: 'rgba(72,216,191, 0.3)',
-            shadowBlur: 10,
-            shadowOffsetY: 20
-          }
-        },
-        itemStyle: {
-          normal: {
-            color: '#fff',
-            borderWidth: 10,
-            /*shadowColor: 'rgba(72,216,191, 0.3)',
-            shadowBlur: 100,*/
-            borderColor: '#A9F387'
-          }
-        },
-        smooth: true
-      }]
-    }
-    echartsRecords.setOption(option)
+            legend: {
+                data: ['作物监测', '环境数据', 'AI识别'],
+                textStyle: {
+                    color: '#666'
+                }
+            },
+            xAxis: [{
+                type: 'category',
+                data: (function () {
+                    const dates = [];
+                    const now = new Date();
+                    for (let i = 6; i >= 0; i--) {
+                        const date = new Date(now);
+                        date.setDate(now.getDate() - i);
+                        dates.push([
+                            (date.getMonth() + 1).toString().padStart(2, '0'),
+                            date.getDate().toString().padStart(2, '0')
+                        ].join('-'));
+                    }
+                    return dates;
+                })(),
+                axisLine: {
+                    lineStyle: {color: '#ddd'}
+                },
+                axisLabel: {
+                    color: '#666'
+                }
+            }],
+            yAxis: [{
+                type: 'value',
+                splitNumber: 4,
+                splitLine: {
+                    lineStyle: {
+                        type: 'dashed',
+                        color: '#e5e7eb'
+                    }
+                },
+                axisLine: {
+                    show: false
+                },
+                axisLabel: {
+                    color: '#666'
+                }
+            }],
+            series: [{
+                name: '作物监测',
+                type: 'line',
+                data: [15, 23, 18, 25, 32, 28, counter],
+                smooth: true,
+                lineStyle: {
+                    width: 3,
+                    color: '#22c55e'
+                },
+                itemStyle: {
+                    color: '#22c55e',
+                    borderColor: '#fff',
+                    borderWidth: 2
+                },
+                areaStyle: {
+                    color: {
+                        type: 'linear',
+                        x: 0, y: 0, x2: 0, y2: 1,
+                        colorStops: [{
+                            offset: 0, color: 'rgba(34, 197, 94, 0.3)'
+                        }, {
+                            offset: 1, color: 'rgba(34, 197, 94, 0.05)'
+                        }]
+                    }
+                }
+            }, {
+                name: '环境数据',
+                type: 'line',
+                data: [12, 19, 15, 22, 28, 24, Math.round(counter * 0.8)],
+                smooth: true,
+                lineStyle: {
+                    width: 3,
+                    color: '#06b6d4'
+                },
+                itemStyle: {
+                    color: '#06b6d4',
+                    borderColor: '#fff',
+                    borderWidth: 2
+                }
+            }, {
+                name: 'AI识别',
+                type: 'line',
+                data: [8, 12, 10, 16, 20, 18, Math.round(counter * 0.6)],
+                smooth: true,
+                lineStyle: {
+                    width: 3,
+                    color: '#8b5cf6'
+                },
+                itemStyle: {
+                    color: '#8b5cf6',
+                    borderColor: '#fff',
+                    borderWidth: 2
+                }
+            }]
+        }
+        echartsRecords.setOption(option)
 
-    window.onresize = function () {
-      echartsRecords.resize()
-    }
+        window.onresize = function () {
+            echartsRecords.resize()
+        }
 
-  })
+    })
 </script>
 </body>
 </html>

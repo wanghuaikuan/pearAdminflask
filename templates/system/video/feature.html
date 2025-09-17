@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>农业特征分析平台</title>
+    <link href="https://cdn.jsdelivr.net/npm/layui@2.9.6/dist/css/layui.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/layui@2.9.6/dist/layui.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #5FB878;
+            --primary-light: #8ddaa9;
+            --primary-dark: #4a9e5f;
+            --secondary-color: #FFB14E;
+            --accent-color: #5B8FF9;
+            --light-gray: #f2f7f4;
+            --medium-gray: #e0e6e3;
+            --dark-gray: #4d6254;
+            --chart-bg: rgba(255, 255, 255, 0.9);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #5FB878, #a8e063);
+            color: #333;
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding: 20px;
+        }
+
+        .header-area {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+            padding: 15px 25px;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+        }
+
+        .system-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: var(--primary-dark);
+            margin-right: 25px;
+        }
+
+        .system-info {
+            font-size: 16px;
+            color: var(--dark-gray);
+            opacity: 0.8;
+        }
+
+        /* 顶部工具栏 */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding: 15px 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1;
+            max-width: 400px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 10px 15px 10px 40px;
+            border: 2px solid var(--medium-gray);
+            border-radius: 25px;
+            outline: none;
+            transition: border-color 0.3s;
+            font-size: 15px;
+        }
+
+        .search-box input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #aaa;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .action-btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            height: 40px;
+        }
+
+        .action-btn i {
+            margin-right: 8px;
+            font-size: 16px;
+        }
+
+        .primary-btn {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .primary-btn:hover {
+            background-color: var(--primary-dark);
+            box-shadow: 0 3px 8px rgba(95, 184, 120, 0.3);
+        }
+
+        .secondary-btn {
+            background-color: white;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .secondary-btn:hover {
+            background-color: var(--light-gray);
+        }
+
+        /* 主内容区 */
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .chart-section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+            position: relative;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--medium-gray);
+        }
+
+        .section-title {
+            font-size: 20px;
+            color: var(--dark-gray);
+            font-weight: bold;
+        }
+
+        .chart-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .control-btn {
+            background: var(--light-gray);
+            border: 1px solid var(--medium-gray);
+            border-radius: 4px;
+            padding: 6px 12px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .control-btn:hover {
+            background: var(--primary-light);
+            border-color: var(--primary-color);
+            color: white;
+        }
+
+        .chart-container {
+            height: 300px;
+        }
+
+        .card-container {
+            display: flex;
+            gap: 20px;
+        }
+
+        .feature-chart {
+            flex: 3;
+        }
+
+        .feature-summary {
+            flex: 2;
+        }
+
+        .report-section {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.07);
+        }
+
+        .report-title {
+            font-size: 24px;
+            color: var(--dark-gray);
+            text-align: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--medium-gray);
+        }
+
+        .model-info {
+            display: flex;
+            gap: 20px;
+            padding: 15px 0;
+            border-top: 1px dashed var(--medium-gray);
+            border-bottom: 1px dashed var(--medium-gray);
+        }
+
+        .model-item {
+            flex: 1;
+        }
+
+        .model-label {
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: var(--primary-dark);
+        }
+
+        .model-value {
+            padding: 10px;
+            background: var(--light-gray);
+            border-radius: 5px;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            font-family: monospace;
+        }
+
+        .report-content {
+            margin-top: 15px;
+            line-height: 1.8;
+        }
+
+        .report-content p {
+            margin-bottom: 10px;
+        }
+
+        .report-footer {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid var(--medium-gray);
+        }
+
+        .messages {
+            display: flex;
+            gap: 20px;
+        }
+
+        .message-item {
+            flex: 1;
+            padding: 12px;
+            border-radius: 5px;
+        }
+
+        .message-item:first-child {
+            background: rgba(235, 90, 90, 0.1);
+        }
+
+        .message-item:last-child {
+            background: rgba(95, 184, 120, 0.1);
+        }
+
+        .message-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .message-title:first-child {
+            color: #eb5a5a;
+        }
+
+        .message-title:last-child {
+            color: var(--primary-dark);
+        }
+
+        .return-btn {
+            align-self: flex-end;
+        }
+
+        @media (max-width: 992px) {
+            .card-container {
+                flex-direction: column;
+            }
+
+            .model-info {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .toolbar {
+                flex-direction: column;
+                gap: 15px;
+                align-items: stretch;
+            }
+
+            .search-box {
+                max-width: none;
+            }
+
+            .messages {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部标题区域 -->
+    <div class="header-area">
+        <div class="system-title">农业特征分析平台</div>
+        <div class="system-info">智能特征检测系统 - 专注于农业数据分析与预测</div>
+    </div>
+
+    <!-- 顶部工具栏 -->
+    <div class="toolbar">
+        <div class="search-box">
+            <i class="layui-icon">&#xe615;</i>
+            <input type="text" placeholder="搜索特征指标...">
+        </div>
+
+        <div class="action-buttons">
+            <button class="action-btn primary-btn">
+                <i class="layui-icon">&#xe67c;</i>上传数据
+            </button>
+            <button class="action-btn secondary-btn">
+                <i class="layui-icon">&#xe637;</i>数据路径
+            </button>
+            <button class="action-btn primary-btn">
+                <i class="layui-icon">&#xe609;</i>开始分析
+            </button>
+        </div>
+    </div>
+
+    <!-- 主内容区 -->
+    <div class="main-content">
+        <!-- 特征趋势分析 -->
+        <div class="chart-section">
+            <div class="section-header">
+                <div class="section-title">特征趋势分析</div>
+                <div class="chart-controls">
+                    <button class="control-btn">上一家</button>
+                    <div>1/12</div>
+                </div>
+            </div>
+            <div id="trendChart" class="chart-container"></div>
+        </div>
+
+        <div class="card-container">
+            <!-- 特征占比图 -->
+            <div class="chart-section feature-chart">
+                <div class="section-header">
+                    <div class="section-title">特征类别占比</div>
+                </div>
+                <div id="featureChart" class="chart-container"></div>
+            </div>
+
+            <!-- 数据模型 -->
+            <div class="chart-section feature-summary">
+                <div class="section-header">
+                    <div class="section-title">数据模型</div>
+                </div>
+                <div id="modelSummary" class="chart-container"></div>
+            </div>
+        </div>
+
+        <!-- 分析报告 -->
+        <div class="report-section">
+            <div class="report-title">分析报告</div>
+
+            <div class="model-info">
+                <div class="model-item">
+                    <div class="model-label">上传时间</div>
+                    <div class="model-value">2023-11-15 14:30:25</div>
+                </div>
+                <div class="model-item">
+                    <div class="model-label">数据路径</div>
+                    <div class="model-value">/root/data/agri2023</div>
+                </div>
+                <div class="model-item">
+                    <div class="model-label">分析模型</div>
+                    <div class="model-value">深度学习模型V2.5</div>
+                </div>
+            </div>
+
+            <div class="report-content">
+                <p>通过对农业干旱特征的分析，系统识别出以下主要特征趋势：</p>
+                <p>1. <strong>土壤湿度</strong>特征呈现持续下降趋势，已连续4周低于干旱警戒线。</p>
+                <p>2. <strong>植被指数</strong>(NDVI)特征显示植被活力明显下降，较上月同期下降18.7%。</p>
+                <p>3. <strong>叶面温度</strong>特征普遍升高，高于平均水平4.2℃，表明水分胁迫加剧。</p>
+                <p>4. <strong>干旱综合指数</strong>(SPEI)已降至-1.8，表明该地区已处于中等干旱状态。</p>
+            </div>
+
+            <div class="report-footer">
+                <div class="messages">
+                    <div class="message-item">
+                        <div class="message-title">错误消息</div>
+                        <div>无严重错误，3个轻度异常已处理</div>
+                    </div>
+                    <div class="message-item">
+                        <div class="message-title">系统消息</div>
+                        <div>分析完成，生成报告成功</div>
+                    </div>
+                </div>
+
+                <div class="return-btn">
+                    <button class="action-btn secondary-btn">
+                        <i class="layui-icon">&#xe65a;</i>返回
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化Layui和ECharts
+        layui.use(function() {
+            // 初始化图表
+            const trendChart = echarts.init(document.getElementById('trendChart'));
+            const featureChart = echarts.init(document.getElementById('featureChart'));
+            const modelSummary = echarts.init(document.getElementById('modelSummary'));
+
+            // 趋势分析图选项
+            const trendOptions = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        let res = params[0].name + '<br/>';
+                        for (let i = 0; i < params.length; i++) {
+                            res += params[i].seriesName + ': ' + params[i].value;
+                            if (params[i].seriesName === '温度特征') res += '℃';
+                            else if (params[i].seriesName === '湿度特征') res += '%';
+                            else res += '';
+                            res += '<br/>';
+                        }
+                        return res;
+                    }
+                },
+                legend: {
+                    right: 10,
+                    top: 0,
+                    textStyle: {
+                        color: '#666'
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    top: '15%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+                    axisLine: {
+                        lineStyle: {
+                            color: '#ccc'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#666'
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '特征值',
+                    axisLine: {
+                        lineStyle: {
+                            color: '#ccc'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#666'
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: ['#eee'],
+                            type: 'dashed'
+                        }
+                    }
+                },
+                series: [
+                    {
+                        name: '温度特征',
+                        type: 'line',
+                        smooth: true,
+                        symbol: 'circle',
+                        symbolSize: 8,
+                        itemStyle: {
+                            color: '#5FB878'
+                        },
+                        lineStyle: {
+                            width: 3
+                        },
+                        data: [15, 22, 19, 26, 23, 28, 30]
+                    },
+                    {
+                        name: '湿度特征',
+                        type: 'line',
+                        smooth: true,
+                        symbol: 'circle',
+                        symbolSize: 8,
+                        itemStyle: {
+                            color: '#FFB14E'
+                        },
+                        lineStyle: {
+                            width: 3
+                        },
+                        data: [50, 45, 58, 55, 40, 42, 38]
+                    },
+                    {
+                        name: '活力特征',
+                        type: 'line',
+                        smooth: true,
+                        symbol: 'circle',
+                        symbolSize: 8,
+                        itemStyle: {
+                            color: '#5B8FF9'
+                        },
+                        lineStyle: {
+                            width: 3
+                        },
+                        data: [80, 75, 72, 65, 70, 78, 82]
+                    }
+                ]
+            };
+
+            // 特征占比图选项
+            const featureOptions = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'item',
+                    formatter: '{b}: {c} ({d}%)'
+                },
+                legend: {
+                    orient: 'vertical',
+                    right: 10,
+                    top: 'center',
+                    textStyle: {
+                        color: '#666'
+                    }
+                },
+                series: [
+                    {
+                        name: '特征占比',
+                        type: 'pie',
+                        radius: ['40%', '70%'],
+                        center: ['40%', '50%'],
+                        avoidLabelOverlap: false,
+                        itemStyle: {
+                            borderRadius: 8,
+                            borderColor: '#fff',
+                            borderWidth: 2
+                        },
+                        label: {
+                            show: true,
+                            formatter: '{b}: {d}%'
+                        },
+                        emphasis: {
+                            label: {
+                                show: true,
+                                fontSize: '15',
+                                fontWeight: 'bold'
+                            },
+                            itemStyle: {
+                                shadowBlur: 10,
+                                shadowOffsetX: 0,
+                                shadowColor: 'rgba(0, 0, 0, 0.5)'
+                            }
+                        },
+                        data: [
+                            { value: 35, name: '温度特征', itemStyle: { color: '#5FB878' } },
+                            { value: 25, name: '湿度特征', itemStyle: { color: '#FFB14E' } },
+                            { value: 15, name: '活力特征', itemStyle: { color: '#5B8FF9' } },
+                            { value: 10, name: '纹理特征', itemStyle: { color: '#EA7CCC' } },
+                            { value: 15, name: '形态特征', itemStyle: { color: '#5D7092' } }
+                        ]
+                    }
+                ]
+            };
+
+            // 数据模型图选项
+            const modelOptions = {
+                backgroundColor: 'transparent',
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    },
+                    formatter: function(params) {
+                        return params[0].name + ': ' + params[0].value + '%';
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    top: '15%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['玉米', '小麦', '水稻', '大豆', '棉花'],
+                    axisLine: {
+                        lineStyle: {
+                            color: '#ccc'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#666'
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '准确率',
+                    axisLine: {
+                        lineStyle: {
+                            color: '#ccc'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#666',
+                        formatter: '{value}%'
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: ['#eee'],
+                            type: 'dashed'
+                        }
+                    }
+                },
+                series: [
+                    {
+                        name: '模型准确率',
+                        type: 'bar',
+                        barWidth: '45%',
+                        itemStyle: {
+                            color: function(params) {
+                                const colors = ['#5FB878', '#8FBD7A', '#A4D38D', '#BFD9AC', '#E0EFC8'];
+                                return colors[params.dataIndex];
+                            },
+                            borderRadius: [10, 10, 0, 0]
+                        },
+                        data: [92.5, 87.2, 89.4, 85.3, 88.6]
+                    }
+                ]
+            };
+
+            // 渲染图表
+            trendChart.setOption(trendOptions);
+            featureChart.setOption(featureOptions);
+            modelSummary.setOption(modelOptions);
+
+            // 窗口大小变化时调整图表大小
+            window.addEventListener('resize', function() {
+                trendChart.resize();
+                featureChart.resize();
+                modelSummary.resize();
+            });
+
+            // 添加按钮交互效果
+            document.querySelectorAll('.primary-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // 显示操作反馈
+                    layer.msg('操作已执行', {icon: 1});
+
+                    // 如果是开始分析按钮，模拟分析过程
+                    if(this.querySelector('i').className === 'layui-icon') {
+                        const load = layer.msg('数据分析中...', {icon: 16, shade: 0.3, time: 3000});
+                        setTimeout(() => {
+                            layer.close(load);
+                            layer.msg('分析完成！', {icon: 1});
+                        }, 3000);
+                    }
+                });
+            });
+
+            // 控制按钮交互
+            document.querySelector('.control-btn').addEventListener('click', function() {
+                layer.msg('切换农户/分析单元', {icon: 1});
+            });
+        });
+    </script>
+</body>
+</html>

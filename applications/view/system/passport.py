@@ -21,7 +21,7 @@ def get_captcha():
 @bp.get('/login')
 def login():
     if current_user.is_authenticated:
-        return redirect(url_for('system.index'))
+        return redirect(url_for('index.index'))
     return render_template('system/login.html')
 
 
@@ -84,5 +84,7 @@ def login_post():
 @login_required
 def logout():
     logout_user()
-    session.pop('permissions')
-    return success_api(msg="注销成功")
+    # 检查 'permissions' 是否存在再删除
+    if 'permissions' in session:
+        session.pop('permissions')
+    return success_api(msg="退出成功")

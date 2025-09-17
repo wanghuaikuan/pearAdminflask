@@ -1,3 +1,16 @@
+# Large upload outputs
+static/uploads/
+uploads/
+
+# Model weights
+yolov8n.pt
+*.pt
+
+# OS/editor junk
+__pycache__/
+.DS_Store
+*.pyc
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
@@ -125,6 +138,7 @@ migrations/
 
 # 文件上传
 static/upload/
+static/uploads/
 
 # flask session
 flask_session/

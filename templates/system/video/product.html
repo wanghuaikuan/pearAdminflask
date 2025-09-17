@@ -1,0 +1,2113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>萝卜品质分析系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/layui/2.8.3/css/layui.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js" onerror="loadEChartsBackup()"></script>
+    <script>
+        // 完全离线的PDF报告生成器
+        window.OfflinePDF = {
+            generateReport: function(data) {
+                console.log('📄 使用离线PDF生成器');
+                
+                var now = new Date();
+                var dateStr = now.getFullYear() + '年' + 
+                             (now.getMonth() + 1).toString().padStart(2, '0') + '月' + 
+                             now.getDate().toString().padStart(2, '0') + '日';
+                var timeStr = now.getHours().toString().padStart(2, '0') + ':' + 
+                             now.getMinutes().toString().padStart(2, '0') + ':' + 
+                             now.getSeconds().toString().padStart(2, '0');
+                var fullDateTime = dateStr + ' ' + timeStr;
+                
+                // 生成HTML格式的PDF报告
+                var htmlContent = `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>白萝卜收割品质分析报告</title>
+    <style>
+        @media print {
+            body { margin: 0; }
+            .no-print { display: none; }
+        }
+        body {
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+            margin: 20px;
+            line-height: 1.6;
+            color: #333;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #5FB878;
+            padding-bottom: 20px;
+        }
+        .title {
+            color: #5FB878;
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+        .section {
+            margin: 25px 0;
+            border-left: 4px solid #5FB878;
+            padding-left: 15px;
+        }
+        .section-title {
+            color: #5FB878;
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 15px 0;
+        }
+        .data-item {
+            background: #f8fff9;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #e0f0e3;
+        }
+        .data-label {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        .data-value {
+            font-weight: bold;
+            color: #5FB878;
+            font-size: 16px;
+        }
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .summary-item {
+            text-align: center;
+            background: #f0f8f0;
+            padding: 15px 10px;
+            border-radius: 8px;
+            border: 2px solid #e0f0e3;
+        }
+        .suggestion-box {
+            background: #ecf8f0;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid #5FB878;
+            margin: 20px 0;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px solid #e0f0e3;
+            color: #666;
+            font-size: 12px;
+        }
+        .no-print {
+            background: #fff3cd;
+            color: #856404;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border: 1px solid #ffeaa7;
+        }
+    </style>
+</head>
+<body>
+    <div class="no-print">
+        📄 这是一个离线生成的PDF格式报告。您可以使用浏览器的"打印"功能保存为PDF文件，或直接保存此HTML文件。
+    </div>
+    
+    <div class="header">
+        <div class="title">白萝卜收割品质分析报告</div>
+        <div class="subtitle">White Radish Harvest Quality Analysis Report</div>
+        <div class="subtitle">报告生成时间: ${fullDateTime}</div>
+    </div>
+    
+    <div class="section">
+        <div class="section-title">📊 总体概况</div>
+        <div class="data-grid">
+            <div class="data-item">
+                <div class="data-label">今日收割批次</div>
+                <div class="data-value">${data.todayBatch}</div>
+            </div>
+            <div class="data-item">
+                <div class="data-label">总分析量</div>
+                <div class="data-value">${data.totalAnalysis}</div>
+            </div>
+            <div class="data-item">
+                <div class="data-label">平均分析时长</div>
+                <div class="data-value">${data.avgTime}</div>
+            </div>
+            <div class="data-item">
+                <div class="data-label">样本总数</div>
+                <div class="data-value">${data.sampleTotal} (批次: ${data.batchCount})</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="section">
+        <div class="section-title">🥕 品质分布分析</div>
+        <div class="summary-grid">
+            <div class="summary-item">
+                <div class="data-label">优质萝卜</div>
+                <div class="data-value">${data.excellentCount}</div>
+                <div style="font-size:12px;color:#999">${data.excellentNumber}</div>
+            </div>
+            <div class="summary-item">
+                <div class="data-label">良好萝卜</div>
+                <div class="data-value">${data.goodCount}</div>
+                <div style="font-size:12px;color:#999">${data.goodNumber}</div>
+            </div>
+            <div class="summary-item">
+                <div class="data-label">一般萝卜</div>
+                <div class="data-value">${data.averageCount}</div>
+                <div style="font-size:12px;color:#999">${data.averageNumber}</div>
+            </div>
+            <div class="summary-item">
+                <div class="data-label">不合格萝卜</div>
+                <div class="data-value">${data.poorCount}</div>
+                <div style="font-size:12px;color:#999">${data.poorNumber}</div>
+            </div>
+        </div>
+        <div class="data-grid">
+            <div class="data-item">
+                <div class="data-label">整体合格率</div>
+                <div class="data-value">${data.passRate}</div>
+            </div>
+            <div class="data-item">
+                <div class="data-label">平均尺寸</div>
+                <div class="data-value">${data.avgSize}</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="section">
+        <div class="section-title">⚠️ 问题分析</div>
+        <div class="data-grid">
+            <div class="data-item">
+                <div class="data-label">形状异常</div>
+                <div class="data-value">${data.shapeDefect}</div>
+            </div>
+            <div class="data-item">
+                <div class="data-label">尺寸偏差</div>
+                <div class="data-value">${data.sizeDefect}</div>
+            </div>
+            <div class="data-item">
+                <div class="data-label">表面损伤</div>
+                <div class="data-value">${data.surfaceDefect}</div>
+            </div>
+            <div class="data-item">
+                <div class="data-label">其他问题</div>
+                <div class="data-value">${data.otherDefect}</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="section">
+        <div class="section-title">📏 检测报告</div>
+        <div class="data-grid">
+            <div class="data-item">
+                <div class="data-label">合格尺寸范围</div>
+                <div class="data-value">26-32cm</div>
+            </div>
+            <div class="data-item">
+                <div class="data-label">形状规则度标准分</div>
+                <div class="data-value">≥85分</div>
+            </div>
+            <div class="data-item">
+                <div class="data-label">平均规则度</div>
+                <div class="data-value">${data.avgRegularity}</div>
+            </div>
+            <div class="data-item">
+                <div class="data-label">检测状态</div>
+                <div class="data-value">正常运行</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="section">
+        <div class="section-title">💡 优化建议</div>
+        <div class="suggestion-box">
+            <strong>收割优化建议:</strong>
+            <ol style="margin-top:10px;">
+                <li>调整收割机刀具角度，减少形状不规则问题</li>
+                <li>优化收割速度，降低表面损伤率</li>
+                <li>增强尺寸检测算法，提高筛选精度</li>
+                <li>定期校准检测设备，确保数据准确性</li>
+            </ol>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <p><strong>© 2025 白萝卜收割品质分析系统</strong></p>
+        <p>技术支持: 农业智能检测中心 | 联系电话: 400-888-9999</p>
+        <p style="margin-top:10px;font-size:10px;">
+            💡 提示: 使用浏览器"打印"功能可保存为PDF文件 (Ctrl+P 或 Cmd+P)
+        </p>
+    </div>
+</body>
+</html>`;
+                
+                // 下载HTML文件
+                var blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+                var url = URL.createObjectURL(blob);
+                var link = document.createElement('a');
+                link.href = url;
+                link.download = '白萝卜收割品质分析报告_' + 
+                               now.getFullYear() + 
+                               (now.getMonth() + 1).toString().padStart(2, '0') + 
+                               now.getDate().toString().padStart(2, '0') + '_' +
+                               now.getHours().toString().padStart(2, '0') + 
+                               now.getMinutes().toString().padStart(2, '0') + 
+                               now.getSeconds().toString().padStart(2, '0') + '.html';
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                
+                console.log('✅ 离线PDF报告生成成功');
+                return true;
+            }
+        };
+        
+        // 离线PDF系统初始化
+        function initOfflinePDFSystem() {
+            console.log('🚀 离线PDF系统已就绪');
+            // 不需要加载外部库，全部功能已内嵌
+            window.jsPDFReady = false; // 强制使用离线版本
+            window.useOfflinePDF = true;
+        }
+        
+        // 初始化离线PDF系统
+        initOfflinePDFSystem();
+        
+        // ==================== 后端数据联动功能 ====================
+        
+        // 数据轮询配置
+        let dataPollingInterval = null;
+        let isPollingEnabled = true;
+        
+        // 从后端获取实时数据
+        function fetchDataFromBackend() {
+            if (!isPollingEnabled) return;
+            
+            fetch('/system/video/product/daily_stats')
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        console.log('📊 从后端获取数据成功:', result.data);
+                        updateFrontendData(result.data);
+                    } else {
+                        console.warn('⚠️ 后端数据获取失败:', result.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('❌ 后端数据获取错误:', error);
+                });
+        }
+        
+        // 更新前端显示数据
+        function updateFrontendData(data) {
+            try {
+                // 更新汇总卡片数据
+                if (document.getElementById('todayBatch')) {
+                    document.getElementById('todayBatch').textContent = data.today_batch || '0';
+                }
+                if (document.getElementById('totalAnalysis')) {
+                    document.getElementById('totalAnalysis').textContent = data.total_analysis || '0';
+                }
+                if (document.getElementById('avgTime')) {
+                    document.getElementById('avgTime').textContent = data.avg_time || '0s';
+                }
+                
+                // 更新质量分布数据
+                if (data.quality_distribution) {
+                    const qd = data.quality_distribution;
+                    
+                    if (document.getElementById('excellentCount')) {
+                        document.getElementById('excellentCount').textContent = qd.excellent_count || '0%';
+                    }
+                    if (document.getElementById('excellentNumber')) {
+                        document.getElementById('excellentNumber').textContent = qd.excellent_number || '0个';
+                    }
+                    if (document.getElementById('goodCount')) {
+                        document.getElementById('goodCount').textContent = qd.good_count || '0%';
+                    }
+                    if (document.getElementById('goodNumber')) {
+                        document.getElementById('goodNumber').textContent = qd.good_number || '0个';
+                    }
+                    if (document.getElementById('averageCount')) {
+                        document.getElementById('averageCount').textContent = qd.average_count || '0%';
+                    }
+                    if (document.getElementById('averageNumber')) {
+                        document.getElementById('averageNumber').textContent = qd.average_number || '0个';
+                    }
+                    if (document.getElementById('poorCount')) {
+                        document.getElementById('poorCount').textContent = qd.poor_count || '0%';
+                    }
+                    if (document.getElementById('poorNumber')) {
+                        document.getElementById('poorNumber').textContent = qd.poor_number || '0个';
+                    }
+                }
+                
+                // 更新报告数据
+                if (document.getElementById('sampleTotal')) {
+                    document.getElementById('sampleTotal').textContent = data.sample_total || '0';
+                }
+                if (document.getElementById('batchCount')) {
+                    document.getElementById('batchCount').textContent = data.batch_count || '0';
+                }
+                if (document.getElementById('passRate')) {
+                    document.getElementById('passRate').textContent = data.pass_rate || '0%';
+                }
+                if (document.getElementById('avgSize')) {
+                    document.getElementById('avgSize').textContent = data.avg_size || '0cm';
+                }
+                if (document.getElementById('avgRegularity')) {
+                    document.getElementById('avgRegularity').textContent = data.avg_regularity || '0分';
+                }
+                
+                // 更新问题分析数据
+                if (data.defect_analysis) {
+                    const da = data.defect_analysis;
+                    
+                    if (document.getElementById('shapeDefect')) {
+                        document.getElementById('shapeDefect').textContent = da.shape_defect || '0%';
+                    }
+                    if (document.getElementById('sizeDefect')) {
+                        document.getElementById('sizeDefect').textContent = da.size_defect || '0%';
+                    }
+                    if (document.getElementById('surfaceDefect')) {
+                        document.getElementById('surfaceDefect').textContent = da.surface_defect || '0%';
+                    }
+                    if (document.getElementById('otherDefect')) {
+                        document.getElementById('otherDefect').textContent = da.other_defect || '0%';
+                    }
+                }
+                
+                // 复制数据到报告显示区域
+                updateReportDisplayData(data);
+                
+                // 更新图表数据
+                updateChartsWithBackendData(data);
+                
+                console.log('✅ 前端数据更新完成');
+                
+            } catch (error) {
+                console.error('❌ 前端数据更新失败:', error);
+            }
+        }
+        
+        // 更新报告显示区域的数据
+        function updateReportDisplayData(data) {
+            // 复制品质分布数据到报告区域
+            if (data.quality_distribution) {
+                const qd = data.quality_distribution;
+                
+                if (document.getElementById('reportExcellent')) {
+                    document.getElementById('reportExcellent').textContent = qd.excellent_count || '0%';
+                }
+                if (document.getElementById('reportGood')) {
+                    document.getElementById('reportGood').textContent = qd.good_count || '0%';
+                }
+                if (document.getElementById('reportAverage')) {
+                    document.getElementById('reportAverage').textContent = qd.average_count || '0%';
+                }
+                if (document.getElementById('reportPoor')) {
+                    document.getElementById('reportPoor').textContent = qd.poor_count || '0%';
+                }
+            }
+        }
+        
+        // 使用后端数据更新图表
+        function updateChartsWithBackendData(data) {
+            try {
+                if (data.quality_distribution) {
+                    const qd = data.quality_distribution;
+                    
+                    // 使用实际数量（而不是百分比）
+                    const excellentNum = parseInt(qd.excellent_number.replace(/[^\d]/g, '')) || 0;
+                    const goodNum = parseInt(qd.good_number.replace(/[^\d]/g, '')) || 0;
+                    const averageNum = parseInt(qd.average_number.replace(/[^\d]/g, '')) || 0;
+                    const poorNum = parseInt(qd.poor_number.replace(/[^\d]/g, '')) || 0;
+                    
+                    // 更新饼图
+                    if (window.pieChart) {
+                        window.pieChart.setOption({
+                            series: [{
+                                data: [
+                                    {value: excellentNum, name: '优质萝卜'},
+                                    {value: goodNum, name: '良好萝卜'},
+                                    {value: averageNum, name: '一般萝卜'},
+                                    {value: poorNum, name: '不合格萝卜'}
+                                ]
+                            }]
+                        });
+                    }
+                    
+
+                }
+                
+                // 更新萝卜形态分析图表
+                if (window.morphChart && data.morphology_data) {
+                    const morphData = data.morphology_data;
+                    const categories = ['长度', '顶部直径', '中部直径', '底部直径'];
+                    const fields = ['length', 'top_diameter', 'middle_diameter', 'bottom_diameter'];
+                    
+                    // 构造图表数据
+                    const minValues = fields.map(field => morphData.standards[field].min);
+                    const maxValues = fields.map(field => morphData.standards[field].max);
+                    const actualValues = fields.map(field => morphData.actual[field]);
+                    
+                    window.morphChart.setOption({
+                        series: [
+                            {name: '标准最小值', data: minValues},
+                            {name: '标准最大值', data: maxValues},
+                            {name: '实际测量', data: actualValues}
+                        ]
+                    });
+                    console.log('📊 萝卜形态分析图表更新完成');
+                }
+                
+                // 更新批次品质对比图表
+                if (window.trendChart && data.quality_distribution && data.batch_count) {
+                    const qd = data.quality_distribution;
+                    const currentBatchName = `批次${data.batch_count}`;
+                    
+                    // 检查是否已经存在相同批次，避免重复添加
+                    const existingIndex = batchHistory.findIndex(b => b.batchName === currentBatchName);
+                    
+                    const currentBatch = {
+                        batchName: currentBatchName,
+                        excellent: (qd.excellent && qd.excellent.percentage) || 0,
+                        good: (qd.good && qd.good.percentage) || 0,
+                        average: (qd.average && qd.average.percentage) || 0,
+                        poor: (qd.poor && qd.poor.percentage) || 0
+                    };
+                    
+                    if (existingIndex >= 0) {
+                        // 更新现有批次数据
+                        batchHistory[existingIndex] = currentBatch;
+                    } else {
+                        // 添加新批次数据
+                        batchHistory.push(currentBatch);
+                        
+                        // 保持最多5个批次的历史记录
+                        if (batchHistory.length > 5) {
+                            batchHistory.shift(); // 移除最旧的数据
+                        }
+                    }
+                    
+                    // 构建完整的5个批次显示数据
+                    const displayData = [];
+                    for (let i = 1; i <= 5; i++) {
+                        const batchName = `批次${i}`;
+                        const existingData = batchHistory.find(b => b.batchName === batchName);
+                        
+                        if (existingData) {
+                            displayData.push(existingData);
+                        } else {
+                            displayData.push({
+                                batchName: batchName,
+                                excellent: 0,
+                                good: 0,
+                                average: 0,
+                                poor: 0
+                            });
+                        }
+                    }
+                    
+                    // 准备图表数据
+                    const batchNames = displayData.map(b => b.batchName);
+                    const excellentData = displayData.map(b => b.excellent);
+                    const goodData = displayData.map(b => b.good);
+                    const averageData = displayData.map(b => b.average);
+                    const poorData = displayData.map(b => b.poor);
+                    
+                    // 更新图表
+                    window.trendChart.setOption({
+                        xAxis: {
+                            data: batchNames
+                        },
+                        series: [
+                            {data: excellentData},  // 优质萝卜
+                            {data: goodData},       // 良好萝卜
+                            {data: averageData},    // 一般萝卜
+                            {data: poorData}        // 不合格萝卜
+                        ]
+                    });
+                    console.log('📊 批次品质对比图表更新完成:', currentBatchName, currentBatch);
+                }
+                
+                console.log('📈 图表数据更新完成');
+                
+            } catch (error) {
+                console.error('❌ 图表数据更新失败:', error);
+            }
+        }
+        
+        // 开始数据轮询
+        function startDataPolling() {
+            console.log('🔄 开始数据轮询...');
+            
+            // 立即获取一次数据
+            fetchDataFromBackend();
+            
+            // 设置定期轮询（每5秒更新一次）
+            if (dataPollingInterval) {
+                clearInterval(dataPollingInterval);
+            }
+            
+            dataPollingInterval = setInterval(fetchDataFromBackend, 5000);
+            isPollingEnabled = true;
+        }
+        
+        // 停止数据轮询
+        function stopDataPolling() {
+            console.log('⏸️ 停止数据轮询');
+            
+            if (dataPollingInterval) {
+                clearInterval(dataPollingInterval);
+                dataPollingInterval = null;
+            }
+            isPollingEnabled = false;
+        }
+        
+        // 调用后端重置接口
+        function resetDataOnBackend() {
+            return fetch('/system/video/product/reset_daily_stats', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    console.log('✅ 后端数据重置成功');
+                    return true;
+                } else {
+                    console.error('❌ 后端数据重置失败:', result.message);
+                    return false;
+                }
+            })
+            .catch(error => {
+                console.error('❌ 后端重置请求失败:', error);
+                return false;
+            });
+        }
+    </script>
+    <script>
+        function loadEChartsBackup() {
+            console.log('主CDN失败，加载备用CDN...');
+            var script = document.createElement('script');
+            script.src = 'https://unpkg.com/echarts@5.4.3/dist/echarts.min.js';
+            script.onerror = function() {
+                console.log('备用CDN也失败，加载国内CDN...');
+                var script2 = document.createElement('script');
+                script2.src = 'https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js';
+                script2.onerror = function() {
+                    console.error('所有CDN都失败，请检查网络连接');
+                };
+                document.head.appendChild(script2);
+            };
+            document.head.appendChild(script);
+        }
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/layui/2.8.3/layui.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #5FB878, #a8e063);
+            padding: 20px;
+            min-height: 100vh;
+            color: #333;
+        }
+        .header {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+            padding: 20px 0;
+        }
+        .title-text {
+            color: white;
+            font-size: 28px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            position: relative;
+            padding: 0 20px;
+        }
+        .title-text:after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 3px;
+            background: white;
+            border-radius: 3px;
+        }
+        .panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .panel-title {
+            background: #5FB878;
+            color: white;
+            padding: 15px 20px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .panel-content {
+            padding: 20px;
+        }
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        .theme-btn {
+            background-color: #5FB878;
+            color: white;
+            border: none;
+            transition: background-color 0.3s;
+        }
+        .theme-btn:hover {
+            background-color: #4da768;
+        }
+        .import-data-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        .import-data-btn:hover {
+            background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .summary-card {
+            background: #f8fff9;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+            text-align: center;
+            border: 1px solid #e0f0e3;
+        }
+        .summary-card-title {
+            color: #388e3c;
+            font-weight: bold;
+            font-size: 15px;
+            margin-bottom: 10px;
+        }
+        .summary-card-value {
+            font-size: 22px;
+            font-weight: bold;
+            color: #5FB878;
+            margin-bottom: 8px;
+        }
+        .quality-label {
+            font-size: 14px;
+            color: #666;
+        }
+        .card-container {
+            display: grid;
+            grid-template-columns: 7fr 3fr;
+            gap: 20px;
+            margin-top: 15px;
+            min-height: 600px;
+        }
+        .analysis-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            min-height: 100%;
+        }
+        .report-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #5FB878;
+            display: flex;
+            align-items: center;
+        }
+        .report-title i {
+            margin-right: 8px;
+        }
+        .flex-container {
+            display: flex;
+            gap: 20px;
+        }
+        .chart-block {
+            flex: 1;
+        }
+        .chart-container {
+            height: 300px;
+            width: 100%;
+            margin-top: 10px;
+            min-height: 280px;
+        }
+        .quality-distribution {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .quality-item {
+            background: #f8fff9;
+            border: 1px solid #e0f0e3;
+            border-radius: 8px;
+            padding: 12px 5px;
+            text-align: center;
+        }
+        .quality-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #5FB878;
+            margin-bottom: 5px;
+        }
+        .harvest-chart {
+            height: 280px;
+            margin-top: 20px;
+            background: #f9fbf7;
+            border-radius: 8px;
+            padding: 10px;
+            border: 1px solid #e0f0e3;
+            min-height: 260px;
+        }
+        .report-section {
+            margin-bottom: 20px;
+            border-bottom: 1px dashed #e0e6eb;
+            padding-bottom: 15px;
+        }
+        .report-section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+        .data-item {
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+        }
+        .data-item .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #5FB878;
+            margin-right: 10px;
+        }
+        .suggestion {
+            background: #ecf8f0;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border-left: 4px solid #5FB878;
+            line-height: 1.6;
+        }
+        .suggestion strong {
+            color: #388e3c;
+        }
+        .footer {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            font-size: 14px;
+            background: rgba(0, 0, 0, 0.15);
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1 class="title-text">白萝卜收割品质分析系统</h1>
+    </div>
+
+    <div class="panel">
+        <div class="panel-title">收割数据分析控制面板</div>
+        <div class="panel-content">
+            <div class="btn-group">
+                <button class="layui-btn layui-btn-lg theme-btn" id="resetCalculation">
+                    <i class="layui-icon">&#xe669;</i> 重新计算
+                </button>
+                <button class="layui-btn layui-btn-lg layui-btn-normal" id="exportReport">
+                    <i class="layui-icon">&#xe62a;</i> 导出PDF报告
+                </button>
+                <button class="layui-btn layui-btn-lg layui-btn-warm" id="testPDF">
+                    <i class="layui-icon">&#xe60b;</i> 测试PDF
+                </button>
+                <button class="layui-btn layui-btn-lg import-data-btn" id="importLatestData">
+                    <i class="layui-icon">&#xe67c;</i> 导入最新数据
+                </button>
+            </div>
+            <div class="summary-cards">
+                <div class="summary-card">
+                    <div class="summary-card-title">今日收割批次</div>
+                    <div class="summary-card-value" id="todayBatch">0</div>
+                    <div class="quality-label">较昨日 ↑0%</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-card-title">总分析量</div>
+                    <div class="summary-card-value" id="totalAnalysis">143</div>
+                    <div class="quality-label">历史记录</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-card-title">平均分析时长</div>
+                    <div class="summary-card-value" id="avgTime">0s</div>
+                    <div class="quality-label">性能优秀</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-container">
+        <div class="analysis-card">
+            <div class="report-title">
+                <i class="layui-icon">&#xe629;</i> 萝卜品质分布分析
+            </div>
+            <div class="flex-container">
+                <div class="chart-block">
+                    <div id="pie-chart" class="chart-container"></div>
+                </div>
+            </div>
+
+            <div class="quality-distribution">
+                <div class="quality-item">
+                    <div class="quality-value" id="excellentCount">0%</div>
+                    <div class="quality-label">优质萝卜</div>
+                    <div class="quality-label" style="font-size:12px;color:#999" id="excellentNumber">0个</div>
+                </div>
+                <div class="quality-item">
+                    <div class="quality-value" id="goodCount">0%</div>
+                    <div class="quality-label">良好萝卜</div>
+                    <div class="quality-label" style="font-size:12px;color:#999" id="goodNumber">0个</div>
+                </div>
+                <div class="quality-item">
+                    <div class="quality-value" id="averageCount">0%</div>
+                    <div class="quality-label">一般萝卜</div>
+                    <div class="quality-label" style="font-size:12px;color:#999" id="averageNumber">0个</div>
+                </div>
+                <div class="quality-item">
+                    <div class="quality-value" id="poorCount">0%</div>
+                    <div class="quality-label">不合格萝卜</div>
+                    <div class="quality-label" style="font-size:12px;color:#999" id="poorNumber">0个</div>
+                </div>
+            </div>
+
+            <div style="margin-top: 35px;">
+                <div class="report-title">
+                    <i class="layui-icon">&#xe628;</i> 批次品质对比分析
+                </div>
+                <div id="trend-chart" class="chart-container"></div>
+            </div>
+
+            <div class="report-title" style="margin-top: 30px;">
+                <i class="layui-icon">&#xe62b;</i> 萝卜形态分析
+            </div>
+            <div id="morphology-chart" class="harvest-chart"></div>
+        </div>
+
+        <div class="analysis-card">
+            <div class="report-title">
+                <i class="layui-icon">&#xe60a;</i> 白萝卜品质分析报告
+            </div>
+
+            <div class="report-section">
+                <h3><i class="layui-icon">&#xe616;</i> 总体评估</h3>
+                <div class="data-item">
+                    <div class="dot"></div>
+                    <div>样本总数: <strong id="sampleTotal">0</strong> (批次: <span id="batchCount">0</span>)</div>
+                </div>
+                <div class="data-item">
+                    <div class="dot"></div>
+                    <div>整体合格率: <strong style="color:#5FB878" id="passRate">0%</strong></div>
+                </div>
+                <div class="data-item">
+                    <div class="dot"></div>
+                    <div>平均尺寸: <strong id="avgSize">0cm</strong></div>
+                </div>
+                <div class="data-item">
+                    <div class="dot"></div>
+                    <div>主要问题: <strong style="color:#e53935">无</strong></div>
+                </div>
+            </div>
+
+            <div class="report-section">
+                <h3><i class="layui-icon">&#xe629;</i> 质量分布</h3>
+                <div class="data-item">
+                    <div class="dot"></div>
+                    <div>优质萝卜: <strong id="reportExcellent">0%</strong></div>
+                </div>
+                <div class="data-item">
+                    <div class="dot"></div>
+                    <div>良好萝卜: <strong id="reportGood">0%</strong></div>
+                </div>
+                <div class="data-item">
+                    <div class="dot"></div>
+                    <div>一般萝卜: <strong id="reportAverage">0%</strong></div>
+                </div>
+                <div class="data-item">
+                    <div class="dot"></div>
+                    <div>不合格萝卜: <strong id="reportPoor">0%</strong></div>
+                </div>
+            </div>
+
+            <div class="report-section">
+                <h3><i class="layui-icon">&#xe617;</i> 问题分析</h3>
+                <div class="data-item">
+                    <div class="dot"></div>
+                    <div>形状异常: <strong style="color:#e53935" id="shapeDefect">0%</strong></div>
+                </div>
+                <div class="data-item">
+                    <div class="dot"></div>
+                    <div>尺寸偏差: <strong id="sizeDefect">0%</strong></div>
+                </div>
+                <div class="data-item">
+                    <div class="dot"></div>
+                    <div>表面损伤: <strong id="surfaceDefect">0%</strong></div>
+                </div>
+                <div class="data-item">
+                    <div class="dot"></div>
+                    <div>其他问题: <strong id="otherDefect">0%</strong></div>
+                </div>
+
+                <div class="suggestion">
+                    <strong>收割优化建议:</strong>
+                    <div style="margin-top:8px;color:#999">暂无数据，请先进行检测分析</div>
+                </div>
+            </div>
+
+            <div class="report-section">
+                <h3><i class="layui-icon">&#xe705;</i> 检测报告</h3>
+                <div class="data-item">
+                    <div class="dot" style="background:#ff9800"></div>
+                    <div>合格尺寸范围: <span style="color:#999">暂无数据</span></div>
+                </div>
+                <div class="data-item">
+                    <div class="dot"></div>
+                    <div>形状规则度标准分: <span style="color:#999">暂无数据</span></div>
+                </div>
+                <div class="data-item">
+                    <div class="dot" style="background:#4CAF50"></div>
+                    <div>平均规则度: <span style="color:#388e3c" id="avgRegularity">0分</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>© 2025 白萝卜收割品质分析系统 | 数据更新时间: 2025-7-8</p>
+    </div>
+
+    <script>
+        console.log('脚本开始加载');
+        
+        // 批次历史数据存储（最多保存5个批次）
+        let batchHistory = [];
+        
+        function initCharts() {
+            console.log('开始初始化图表');
+            if (!window.echarts) {
+                console.error('ECharts未加载，重试中...');
+                // 增加重试次数限制
+                if (!initCharts.retryCount) initCharts.retryCount = 0;
+                initCharts.retryCount++;
+                if (initCharts.retryCount <= 10) {
+                    setTimeout(initCharts, 1000);
+                } else {
+                    console.error('ECharts加载失败，已达到最大重试次数');
+                    alert('图表库加载失败，请刷新页面重试');
+                }
+                return;
+            }
+            
+            console.log('ECharts已加载，版本:', echarts.version);
+            
+            // 清除重试计数
+            initCharts.retryCount = 0;
+            
+            try {
+                // 检查必要的DOM元素是否存在
+                var requiredElements = ['pie-chart', 'trend-chart', 'morphology-chart'];
+                var missingElements = requiredElements.filter(id => !document.getElementById(id));
+                if (missingElements.length > 0) {
+                    console.warn('缺少图表容器元素:', missingElements);
+                }
+                
+                // 饼图
+                var pieEl = document.getElementById('pie-chart');
+                if (pieEl) {
+                    var pieChart = echarts.init(pieEl);
+                    pieChart.setOption({
+                        tooltip: {
+                            trigger: 'item', 
+                            formatter: function(params) {
+                                return params.name + ': ' + params.value + '个 (' + params.percent + '%)';
+                            }
+                        },
+                        legend: {orient: 'horizontal', bottom: 10, data: ['优质萝卜', '良好萝卜', '一般萝卜', '不合格萝卜']},
+                        color: ['#5FB878', '#87CE90', '#FFD54F', '#FF8A65'],
+                        series: [{
+                            name: '品质分布', type: 'pie', radius: ['40%', '65%'], center: ['50%', '45%'],
+                            itemStyle: {borderRadius: 8, borderColor: '#fff', borderWidth: 3},
+                            label: {
+                                show: true, 
+                                formatter: function(params) {
+                                    return params.percent + '%';
+                                }, 
+                                fontSize: 12
+                            },
+                            data: [
+                                {value: 0, name: '优质萝卜'},
+                                {value: 0, name: '良好萝卜'},
+                                {value: 0, name: '一般萝卜'},
+                                {value: 0, name: '不合格萝卜'}
+                            ]
+                        }]
+                    });
+                    window.pieChart = pieChart;
+                    console.log('饼图初始化成功');
+                }
+                
+
+                
+                // 批次品质对比图
+                var trendEl = document.getElementById('trend-chart');
+                if (trendEl) {
+                    var trendChart = echarts.init(trendEl);
+                    trendChart.setOption({
+                        tooltip: {
+                            trigger: 'axis',
+                            axisPointer: {type: 'shadow'},
+                            formatter: function(params) {
+                                let result = params[0].name + '<br/>';
+                                params.forEach(function(item) {
+                                    result += item.marker + item.seriesName + ': ' + item.value + '%<br/>';
+                                });
+                                return result;
+                            }
+                        },
+                        legend: {
+                            data: ['优质萝卜', '良好萝卜', '一般萝卜', '不合格萝卜'], 
+                            right: 20, 
+                            top: 10
+                        },
+                        color: ['#5FB878', '#87CE90', '#FFD54F', '#FF8A65'],
+                        grid: {left: '3%', right: '4%', bottom: '10%', top: '15%', containLabel: true},
+                        xAxis: {
+                            type: 'category', 
+                            data: ['批次1', '批次2', '批次3', '批次4', '批次5']
+                        },
+                        yAxis: {
+                            type: 'value',
+                            name: '品质占比',
+                            min: 0,
+                            max: 100,
+                            axisLabel: {formatter: '{value}%'}
+                        },
+                        series: [
+                            {
+                                name: '优质萝卜',
+                                type: 'bar',
+                                stack: '品质分布',
+                                emphasis: {focus: 'series'},
+                                data: [0, 0, 0, 0, 0]
+                            },
+                            {
+                                name: '良好萝卜',
+                                type: 'bar',
+                                stack: '品质分布',
+                                emphasis: {focus: 'series'},
+                                data: [0, 0, 0, 0, 0]
+                            },
+                            {
+                                name: '一般萝卜',
+                                type: 'bar',
+                                stack: '品质分布',
+                                emphasis: {focus: 'series'},
+                                data: [0, 0, 0, 0, 0]
+                            },
+                            {
+                                name: '不合格萝卜',
+                                type: 'bar',
+                                stack: '品质分布',
+                                emphasis: {focus: 'series'},
+                                data: [0, 0, 0, 0, 0]
+                            }
+                        ]
+                    });
+                    window.trendChart = trendChart;
+                    console.log('趋势图初始化成功');
+                }
+                
+                // 形态分析图
+                var morphEl = document.getElementById('morphology-chart');
+                if (morphEl) {
+                    var morphChart = echarts.init(morphEl);
+                    morphChart.setOption({
+                        tooltip: {trigger: 'axis', axisPointer: {type: 'shadow'}},
+                        legend: {data: ['标准最小值', '标准最大值', '实际测量'], bottom: 10},
+                        grid: {left: '3%', right: '4%', bottom: '15%', containLabel: true},
+                        xAxis: {type: 'category', data: ['长度', '顶部直径', '中部直径', '底部直径']},
+                        yAxis: {type: 'value', name: '尺寸(cm)'},
+                        series: [
+                            {name: '标准最小值', type: 'bar', data: [0, 0, 0, 0], itemStyle: {color: 'rgba(95, 184, 120, 0.4)'}},
+                            {name: '标准最大值', type: 'bar', data: [0, 0, 0, 0], itemStyle: {color: 'rgba(95, 184, 120, 0.6)'}},
+                            {name: '实际测量', type: 'bar', data: [0, 0, 0, 0], itemStyle: {color: '#FF8A65'}}
+                        ]
+                    });
+                    window.morphChart = morphChart;
+                    console.log('形态分析图初始化成功');
+                }
+                
+                // 延迟resize
+                setTimeout(function() {
+                    if (window.pieChart) window.pieChart.resize();
+                    if (window.trendChart) window.trendChart.resize();
+                    if (window.morphChart) window.morphChart.resize();
+                    console.log('图表resize完成');
+                }, 200);
+                
+            } catch (error) {
+                console.error('图表初始化错误:', error);
+            }
+        }
+        
+        function addEvents() {
+            var resetBtn = document.getElementById('resetCalculation');
+            if (resetBtn && !resetBtn.hasEventListener) {
+                resetBtn.hasEventListener = true;
+                resetBtn.addEventListener('click', async function() {
+                    console.log('🔄 重新计算（联动后端）');
+                    var btn = this;
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="layui-icon layui-icon-loading layui-anim layui-anim-rotate"></i> 重新计算中...';
+                    
+                    try {
+                        // 调用后端重置接口
+                        const resetSuccess = await resetDataOnBackend();
+                        
+                        if (resetSuccess) {
+                            // 重置成功后立即获取最新数据
+                            setTimeout(() => {
+                                fetchDataFromBackend();
+                            }, 500);
+                            
+                            if (window.layui && window.layui.layer) {
+                                window.layui.layer.msg('✅ 重新计算完成，数据已与后端同步!', {icon: 1, time: 2000});
+                            } else {
+                                alert('✅ 重新计算完成，数据已与后端同步!');
+                            }
+                        } else {
+                            // 如果后端重置失败，回退到前端重置
+                            console.warn('⚠️ 后端重置失败，使用前端重置');
+                            resetFrontendDataOnly();
+                            
+                            if (window.layui && window.layui.layer) {
+                                window.layui.layer.msg('⚠️ 数据已本地重置（后端连接失败）', {icon: 2, time: 2000});
+                            } else {
+                                alert('⚠️ 数据已本地重置（后端连接失败）');
+                            }
+                        }
+                    } catch (error) {
+                        console.error('❌ 重新计算失败:', error);
+                        
+                        // 出错时回退到前端重置
+                        resetFrontendDataOnly();
+                        
+                        if (window.layui && window.layui.layer) {
+                            window.layui.layer.msg('❌ 重新计算失败，已本地重置', {icon: 2, time: 2000});
+                        } else {
+                            alert('❌ 重新计算失败，已本地重置');
+                        }
+                    } finally {
+                        btn.innerHTML = '<i class="layui-icon">&#xe669;</i> 重新计算';
+                        btn.disabled = false;
+                    }
+                });
+            }
+            
+            // 前端数据重置（备用方案）
+            function resetFrontendDataOnly() {
+                // 重置汇总卡片数据
+                document.getElementById('todayBatch').textContent = '0';
+                document.getElementById('totalAnalysis').textContent = '0';
+                document.getElementById('avgTime').textContent = '0s';
+                
+                // 重置质量分布数据
+                document.getElementById('excellentCount').textContent = '0%';
+                document.getElementById('excellentNumber').textContent = '0个';
+                document.getElementById('goodCount').textContent = '0%';
+                document.getElementById('goodNumber').textContent = '0个';
+                document.getElementById('averageCount').textContent = '0%';
+                document.getElementById('averageNumber').textContent = '0个';
+                document.getElementById('poorCount').textContent = '0%';
+                document.getElementById('poorNumber').textContent = '0个';
+                
+                // 重置报告数据
+                document.getElementById('sampleTotal').textContent = '0';
+                document.getElementById('batchCount').textContent = '0';
+                document.getElementById('passRate').textContent = '0%';
+                document.getElementById('avgSize').textContent = '0cm';
+                document.getElementById('reportExcellent').textContent = '0%';
+                document.getElementById('reportGood').textContent = '0%';
+                document.getElementById('reportAverage').textContent = '0%';
+                document.getElementById('reportPoor').textContent = '0%';
+                document.getElementById('shapeDefect').textContent = '0%';
+                document.getElementById('sizeDefect').textContent = '0%';
+                document.getElementById('surfaceDefect').textContent = '0%';
+                document.getElementById('otherDefect').textContent = '0%';
+                document.getElementById('avgRegularity').textContent = '0分';
+                
+                // 重置图表数据
+                if (window.pieChart) {
+                    window.pieChart.setOption({
+                        series: [{
+                            data: [
+                                {value: 0, name: '优质萝卜'},
+                                {value: 0, name: '良好萝卜'},
+                                {value: 0, name: '一般萝卜'},
+                                {value: 0, name: '不合格萝卜'}
+                            ]
+                        }]
+                    });
+                }
+                
+                // 清空批次历史数据
+                batchHistory = [];
+                
+                if (window.trendChart) {
+                    window.trendChart.setOption({
+                        xAxis: {
+                            data: ['批次1', '批次2', '批次3', '批次4', '批次5']
+                        },
+                        series: [
+                            {data: [0, 0, 0, 0, 0]},  // 优质萝卜
+                            {data: [0, 0, 0, 0, 0]},  // 良好萝卜
+                            {data: [0, 0, 0, 0, 0]},  // 一般萝卜
+                            {data: [0, 0, 0, 0, 0]}   // 不合格萝卜
+                        ]
+                    });
+                }
+                
+                if (window.morphChart) {
+                    window.morphChart.setOption({
+                        series: [
+                            {data: [0, 0, 0, 0]},
+                            {data: [0, 0, 0, 0]},
+                            {data: [0, 0, 0, 0]}
+                        ]
+                    });
+                }
+                
+                if (window.morphChart) {
+                    window.morphChart.setOption({
+                        series: [
+                            {data: [0, 0, 0, 0]},
+                            {data: [0, 0, 0, 0]},
+                            {data: [0, 0, 0, 0]}
+                        ]
+                    });
+                }
+            }
+            
+            // 导出报告按钮事件
+            var exportBtn = document.getElementById('exportReport');
+            if (exportBtn && !exportBtn.hasEventListener) {
+                exportBtn.hasEventListener = true;
+                exportBtn.addEventListener('click', function() {
+                    console.log('🖱️ 用户点击导出报告按钮');
+                    var btn = this;
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="layui-icon layui-icon-loading layui-anim layui-anim-rotate"></i> 导出中...';
+                    
+                    // 检查PDF状态并生成报告
+                    checkPDFStatusAndGenerate(function(success, format) {
+                        btn.innerHTML = '<i class="layui-icon">&#xe62a;</i> 导出报告';
+                        btn.disabled = false;
+                        
+                        if (success) {
+                            var message;
+                            if (format === 'HTML-PDF') {
+                                message = '✅ PDF报告导出成功！<br>💡 提示：使用浏览器打印功能可保存为真正的PDF文件';
+                            } else if (format === 'CSV') {
+                                message = '📊 CSV报告导出成功！';
+                            } else {
+                                message = '✅ 报告导出成功！';
+                            }
+                            
+                            if (window.layui && window.layui.layer) {
+                                window.layui.layer.msg(message, {
+                                    icon: 1, 
+                                    time: 4000,
+                                    area: ['400px', 'auto']
+                                });
+                            } else {
+                                alert(message);
+                            }
+                        } else {
+                            if (window.layui && window.layui.layer) {
+                                window.layui.layer.msg('报告导出失败，请重试', {icon: 2, time: 2000});
+                            } else {
+                                alert('报告导出失败，请重试');
+                            }
+                        }
+                    });
+                });
+            }
+            
+            // 测试PDF按钮事件
+            var testBtn = document.getElementById('testPDF');
+            if (testBtn && !testBtn.hasEventListener) {
+                testBtn.hasEventListener = true;
+                testBtn.addEventListener('click', function() {
+                    console.log('🧪 用户点击测试PDF按钮');
+                    var btn = this;
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="layui-icon layui-icon-loading layui-anim layui-anim-rotate"></i> 测试中...';
+                    
+                    setTimeout(function() {
+                        performPDFTest(function(success, message) {
+                            btn.innerHTML = '<i class="layui-icon">&#xe60b;</i> 测试PDF';
+                            btn.disabled = false;
+                            
+                            if (window.layui && window.layui.layer) {
+                                window.layui.layer.msg(message, {icon: success ? 1 : 2, time: 3000});
+                            } else {
+                                alert(message);
+                            }
+                        });
+                    }, 500);
+                });
+            }
+            
+                            // 导入最新数据按钮事件
+            var importBtn = document.getElementById('importLatestData');
+            if (importBtn && !importBtn.hasEventListener) {
+                importBtn.hasEventListener = true;
+                importBtn.addEventListener('click', function() {
+                    console.log('📥 用户点击导入最新数据按钮');
+                    var btn = this;
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="layui-icon layui-icon-loading layui-anim layui-anim-rotate"></i> 导入中...';
+                    
+                    // 调用后端API导入最新视频检测数据
+                    fetch('/system/video/product/import_detection_data', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(result => {
+                        console.log('📊 导入检测数据响应:', result);
+                        
+                        if (result.success) {
+                            // 导入成功，立即刷新页面数据显示
+                            fetchDataFromBackend();
+                            
+                            // 显示详细的数据分析报告
+                            showDetailedAnalysisReport(result.data);
+                            
+                            console.log('✅ 视频检测数据导入完成:', result.data);
+                            
+                        } else {
+                            // 导入失败
+                            var errorMsg = result.message || '导入失败';
+                            console.warn('⚠️ 导入检测数据失败:', errorMsg);
+                            
+                            if (window.layui && window.layui.layer) {
+                                window.layui.layer.msg('⚠️ ' + errorMsg, {
+                                    icon: 0,
+                                    time: 3000,
+                                    area: ['400px', 'auto']
+                                });
+                            } else {
+                                alert('⚠️ ' + errorMsg);
+                            }
+                        }
+                    })
+                    .catch(error => {
+                        console.error('❌ 导入最新数据网络错误:', error);
+                        
+                        if (window.layui && window.layui.layer) {
+                            window.layui.layer.msg('❌ 网络连接失败，请检查网络状态', {icon: 2, time: 2000});
+                        } else {
+                            alert('❌ 网络连接失败，请检查网络状态');
+                        }
+                    })
+                    .finally(() => {
+                        // 恢复按钮状态
+                        btn.innerHTML = '<i class="layui-icon">&#xe67c;</i> 导入最新数据';
+                        btn.disabled = false;
+                    });
+                });
+            }
+        }
+        
+        // 显示详细的数据分析报告
+        function showDetailedAnalysisReport(data) {
+            if (!window.layui || !window.layui.layer) {
+                // 如果layui不可用，使用alert显示简化信息
+                var simpleMsg = `✅ 导入成功！\n检测样本数：${data.detection_count}\n合格率：${data.pass_rate}%\n批次：第${data.batch_count}批`;
+                alert(simpleMsg);
+                return;
+            }
+            
+            // 构建详细的HTML报告内容
+            var reportHtml = `
+                <div style="padding: 20px; max-height: 500px; overflow-y: auto;">
+                    <h3 style="color: #5FB878; margin-bottom: 20px; text-align: center;">
+                        <i class="layui-icon layui-icon-chart" style="font-size: 18px;"></i>
+                        白萝卜品质分析报告
+                    </h3>
+                    
+                    <!-- 基础数据概览 -->
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                        <h4 style="color: #333; margin-bottom: 10px;">📊 基础数据概览</h4>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 14px;">
+                            <div><strong>检测样本数：</strong><span style="color: #5FB878;">${data.detection_count} 个</span></div>
+                            <div><strong>合格率：</strong><span style="color: ${data.pass_rate >= 90 ? '#5FB878' : data.pass_rate >= 80 ? '#FFB800' : '#FF5722'};">${data.pass_rate}%</span></div>
+                            <div><strong>平均尺寸：</strong><span style="color: #666;">${data.avg_size} cm</span></div>
+                            <div><strong>平均规整度：</strong><span style="color: #666;">${data.avg_regularity} 分</span></div>
+                            <div><strong>分析批次：</strong><span style="color: #666;">第 ${data.batch_count} 批</span></div>
+                            <div><strong>分析时间：</strong><span style="color: #666;">${data.analysis_time}</span></div>
+                        </div>
+                    </div>
+                    
+                    <!-- 品质分布详情 -->
+                    <div style="background: #f0f9ff; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                        <h4 style="color: #333; margin-bottom: 10px;">🎯 品质分布详情</h4>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 14px;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>🌟 优质萝卜：</span>
+                                <span style="color: #52c41a; font-weight: bold;">${data.quality_distribution.excellent.count}个 (${data.quality_distribution.excellent.percentage}%)</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>✅ 良好萝卜：</span>
+                                <span style="color: #1890ff; font-weight: bold;">${data.quality_distribution.good.count}个 (${data.quality_distribution.good.percentage}%)</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>🟡 一般萝卜：</span>
+                                <span style="color: #faad14; font-weight: bold;">${data.quality_distribution.average.count}个 (${data.quality_distribution.average.percentage}%)</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>❌ 不合格萝卜：</span>
+                                <span style="color: #ff4d4f; font-weight: bold;">${data.quality_distribution.poor.count}个 (${data.quality_distribution.poor.percentage}%)</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 缺陷分析 -->
+                    <div style="background: #fff2e8; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                        <h4 style="color: #333; margin-bottom: 10px;">🔍 缺陷分析详情</h4>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 14px;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>形状缺陷：</span>
+                                <span style="color: #fa8c16;">${data.defect_analysis.shape_defect}个</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>尺寸偏差：</span>
+                                <span style="color: #fa8c16;">${data.defect_analysis.size_defect}个</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>表面损伤：</span>
+                                <span style="color: #fa8c16;">${data.defect_analysis.surface_defect}个</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>其他缺陷：</span>
+                                <span style="color: #fa8c16;">${data.defect_analysis.other_defect}个</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 萝卜形态分析 -->
+                    ${data.morphology_data ? `
+                    <div style="background: #e6f7ff; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                        <h4 style="color: #333; margin-bottom: 10px;">📏 萝卜形态分析</h4>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 14px;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>长度：</span>
+                                <span style="color: #1890ff; font-weight: bold;">${data.morphology_data.actual.length}cm (标准: ${data.morphology_data.standards.length.min}-${data.morphology_data.standards.length.max}cm)</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>顶部直径：</span>
+                                <span style="color: #1890ff; font-weight: bold;">${data.morphology_data.actual.top_diameter}cm (标准: ${data.morphology_data.standards.top_diameter.min}-${data.morphology_data.standards.top_diameter.max}cm)</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>中部直径：</span>
+                                <span style="color: #1890ff; font-weight: bold;">${data.morphology_data.actual.middle_diameter}cm (标准: ${data.morphology_data.standards.middle_diameter.min}-${data.morphology_data.standards.middle_diameter.max}cm)</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>底部直径：</span>
+                                <span style="color: #1890ff; font-weight: bold;">${data.morphology_data.actual.bottom_diameter}cm (标准: ${data.morphology_data.standards.bottom_diameter.min}-${data.morphology_data.standards.bottom_diameter.max}cm)</span>
+                            </div>
+                        </div>
+                    </div>
+                    ` : ''}
+                    
+                    <!-- 智能分析解释 -->
+                    <div style="background: #f6ffed; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                        <h4 style="color: #333; margin-bottom: 10px;">🧠 智能分析解释</h4>
+                        <div style="font-size: 14px; line-height: 1.6;">
+                            ${data.analysis_explanations.map(explanation => 
+                                `<div style="margin-bottom: 8px; padding: 8px; background: white; border-radius: 4px; border-left: 3px solid #52c41a;">
+                                    ${explanation}
+                                </div>`
+                            ).join('')}
+                        </div>
+                    </div>
+                    
+                    <!-- 改进建议 -->
+                    ${data.recommendations && data.recommendations.length > 0 ? `
+                    <div style="background: #fff7e6; padding: 15px; border-radius: 8px; margin-bottom: 15px;">
+                        <h4 style="color: #333; margin-bottom: 10px;">💡 改进建议</h4>
+                        <div style="font-size: 14px; line-height: 1.6;">
+                            ${data.recommendations.map(recommendation => 
+                                `<div style="margin-bottom: 8px; padding: 8px; background: white; border-radius: 4px; border-left: 3px solid #faad14;">
+                                    <i class="layui-icon layui-icon-tips" style="color: #faad14; margin-right: 5px;"></i>
+                                    ${recommendation}
+                                </div>`
+                            ).join('')}
+                        </div>
+                    </div>
+                    ` : ''}
+                    
+                    <!-- 数据来源信息 -->
+                    <div style="background: #f5f5f5; padding: 12px; border-radius: 8px; font-size: 12px; color: #666;">
+                        <h5 style="margin-bottom: 8px; color: #333;">📋 数据来源信息</h5>
+                        <div>导入方式：${data.data_source.import_method}</div>
+                        <div>检测帧数：${data.data_source.detection_frames} 帧</div>
+                        <div>检测准确率：${data.data_source.detection_accuracy}%</div>
+                        <div>处理时长：${data.processing_time.toFixed(2)}秒/样本</div>
+                    </div>
+                </div>
+            `;
+            
+            // 使用layui的弹层显示详细报告
+            window.layui.layer.open({
+                type: 1,
+                title: '数据导入分析报告',
+                area: ['600px', '650px'],
+                shade: 0.5,
+                resize: false,
+                content: reportHtml,
+                btn: ['查看图表更新', '关闭'],
+                yes: function(index) {
+                    // 点击"查看图表更新"按钮，关闭弹窗并滚动到图表区域
+                    window.layui.layer.close(index);
+                    
+                    // 滚动到图表区域
+                    var chartSection = document.querySelector('.layui-card:nth-of-type(3)'); // 找到图表卡片
+                    if (chartSection) {
+                        chartSection.scrollIntoView({ behavior: 'smooth' });
+                        
+                        // 高亮显示图表区域
+                        chartSection.style.boxShadow = '0 0 20px rgba(95, 184, 120, 0.3)';
+                        setTimeout(() => {
+                            chartSection.style.boxShadow = '';
+                        }, 3000);
+                    }
+                    
+                    // 显示简短成功提示
+                    window.layui.layer.msg('📊 数据已更新，图表已刷新！', {
+                        icon: 1,
+                        time: 2000
+                    });
+                },
+                btn2: function(index) {
+                    // 点击"关闭"按钮
+                    window.layui.layer.close(index);
+                    
+                    // 显示简短成功提示
+                    window.layui.layer.msg('✅ 数据导入完成！', {
+                        icon: 1,
+                        time: 2000
+                    });
+                }
+            });
+        }
+        
+        // 执行PDF测试 - 简化版
+        function performPDFTest(callback) {
+            console.log('🔬 开始离线PDF功能测试...');
+            
+            try {
+                // 创建测试数据
+                var testData = {
+                    todayBatch: '测试批次',
+                    totalAnalysis: '测试分析',
+                    avgTime: '测试时间',
+                    sampleTotal: '测试样本',
+                    batchCount: '测试数量',
+                    excellentCount: '测试优质',
+                    excellentNumber: '测试数量',
+                    goodCount: '测试良好',
+                    goodNumber: '测试数量',
+                    averageCount: '测试一般',
+                    averageNumber: '测试数量',
+                    poorCount: '测试不合格',
+                    poorNumber: '测试数量',
+                    passRate: '测试合格率',
+                    avgSize: '测试尺寸',
+                    shapeDefect: '测试异常',
+                    sizeDefect: '测试偏差',
+                    surfaceDefect: '测试损伤',
+                    otherDefect: '测试其他',
+                    avgRegularity: '测试规则度'
+                };
+                
+                // 使用离线PDF生成器测试
+                var success = window.OfflinePDF.generateReport(testData);
+                
+                if (success) {
+                    console.log('🎉 离线PDF测试成功!');
+                    callback(true, '✅ 离线PDF功能正常！测试报告已下载<br>💡 可使用浏览器打印保存为PDF');
+                } else {
+                    console.log('❌ 离线PDF测试失败');
+                    callback(false, '❌ 离线PDF测试失败');
+                }
+                
+            } catch (error) {
+                console.error('❌ PDF测试出错:', error);
+                callback(false, '❌ PDF测试出错: ' + error.message);
+            }
+        }
+        
+        // 检查PDF状态并生成报告 - 简化版
+        function checkPDFStatusAndGenerate(callback) {
+            console.log('🔍 使用离线PDF生成器...');
+            
+            try {
+                // 收集当前数据
+                var reportData = collectCurrentData();
+                
+                // 使用离线PDF生成器
+                var success = window.OfflinePDF.generateReport(reportData);
+                
+                if (success) {
+                    console.log('✅ 离线PDF报告生成成功');
+                    callback(true, 'HTML-PDF');
+                } else {
+                    console.log('❌ 离线PDF生成失败，使用CSV');
+                    generateCSVReport();
+                    callback(true, 'CSV');
+                }
+            } catch (error) {
+                console.error('❌ 报告生成失败:', error);
+                console.log('🔄 回退到CSV格式');
+                try {
+                    generateCSVReport();
+                    callback(true, 'CSV');
+                } catch (csvError) {
+                    console.error('❌ CSV生成也失败:', csvError);
+                    callback(false);
+                }
+            }
+        }
+        
+        // 收集当前数据的函数
+        function collectCurrentData() {
+            return {
+                todayBatch: document.getElementById('todayBatch') ? document.getElementById('todayBatch').textContent : '0',
+                totalAnalysis: document.getElementById('totalAnalysis') ? document.getElementById('totalAnalysis').textContent : '0',
+                avgTime: document.getElementById('avgTime') ? document.getElementById('avgTime').textContent : '0s',
+                sampleTotal: document.getElementById('sampleTotal') ? document.getElementById('sampleTotal').textContent : '0',
+                batchCount: document.getElementById('batchCount') ? document.getElementById('batchCount').textContent : '0',
+                excellentCount: document.getElementById('excellentCount') ? document.getElementById('excellentCount').textContent : '0%',
+                excellentNumber: document.getElementById('excellentNumber') ? document.getElementById('excellentNumber').textContent : '0个',
+                goodCount: document.getElementById('goodCount') ? document.getElementById('goodCount').textContent : '0%',
+                goodNumber: document.getElementById('goodNumber') ? document.getElementById('goodNumber').textContent : '0个',
+                averageCount: document.getElementById('averageCount') ? document.getElementById('averageCount').textContent : '0%',
+                averageNumber: document.getElementById('averageNumber') ? document.getElementById('averageNumber').textContent : '0个',
+                poorCount: document.getElementById('poorCount') ? document.getElementById('poorCount').textContent : '0%',
+                poorNumber: document.getElementById('poorNumber') ? document.getElementById('poorNumber').textContent : '0个',
+                passRate: document.getElementById('passRate') ? document.getElementById('passRate').textContent : '0%',
+                avgSize: document.getElementById('avgSize') ? document.getElementById('avgSize').textContent : '0cm',
+                shapeDefect: document.getElementById('shapeDefect') ? document.getElementById('shapeDefect').textContent : '0%',
+                sizeDefect: document.getElementById('sizeDefect') ? document.getElementById('sizeDefect').textContent : '0%',
+                surfaceDefect: document.getElementById('surfaceDefect') ? document.getElementById('surfaceDefect').textContent : '0%',
+                otherDefect: document.getElementById('otherDefect') ? document.getElementById('otherDefect').textContent : '0%',
+                avgRegularity: document.getElementById('avgRegularity') ? document.getElementById('avgRegularity').textContent : '0分'
+            };
+        }
+        
+
+        
+        // 生成并下载报告 - 简化版
+        function generateAndDownloadReport() {
+            console.log('🚀 使用离线PDF生成器...');
+            
+            // 收集当前数据
+            var reportData = collectCurrentData();
+            
+            // 使用离线PDF生成器
+            var success = window.OfflinePDF.generateReport(reportData);
+            
+            if (!success) {
+                console.warn('⚠️ 离线PDF生成失败，使用CSV格式');
+                generateCSVReport();
+            }
+        }
+        
+        // 生成PDF报告（此函数已废弃，使用离线PDF生成器代替）
+        function generatePDFReport_DEPRECATED() {
+            console.log('📝 创建PDF文档...');
+            
+            // 创建PDF实例 - 使用最兼容的方式
+            var doc;
+            if (window.jsPDF.jsPDF) {
+                doc = new window.jsPDF.jsPDF();
+            } else if (window.jsPDF) {
+                doc = new window.jsPDF();
+            } else {
+                throw new Error('jsPDF构造函数不可用');
+            }
+            
+            console.log('✅ PDF文档创建成功');
+            
+            // 获取当前日期和时间
+            var now = new Date();
+            var dateStr = now.getFullYear() + '年' + 
+                         (now.getMonth() + 1).toString().padStart(2, '0') + '月' + 
+                         now.getDate().toString().padStart(2, '0') + '日';
+            var timeStr = now.getHours().toString().padStart(2, '0') + ':' + 
+                         now.getMinutes().toString().padStart(2, '0') + ':' + 
+                         now.getSeconds().toString().padStart(2, '0');
+            var fullDateTime = dateStr + ' ' + timeStr;
+            
+            var yPos = 20;
+            var lineHeight = 8;
+            var marginLeft = 20;
+            
+            // 标题
+            doc.setFontSize(20);
+            doc.setTextColor(95, 184, 120);
+            doc.text('White Radish Quality Analysis Report', marginLeft, yPos);
+            yPos += 15;
+            
+            // 报告生成时间
+            doc.setFontSize(12);
+            doc.setTextColor(100, 100, 100);
+            doc.text('Report Generation Time: ' + fullDateTime, marginLeft, yPos);
+            yPos += 20;
+            
+            // 总体概况
+            doc.setFontSize(14);
+            doc.setTextColor(95, 184, 120);
+            doc.text('1. General Overview', marginLeft, yPos);
+            yPos += 10;
+            
+            doc.setFontSize(10);
+            doc.setTextColor(0, 0, 0);
+            var todayBatch = document.getElementById('todayBatch') ? document.getElementById('todayBatch').textContent : '0';
+            var totalAnalysis = document.getElementById('totalAnalysis') ? document.getElementById('totalAnalysis').textContent : '0';
+            var avgTime = document.getElementById('avgTime') ? document.getElementById('avgTime').textContent : '0s';
+            var sampleTotal = document.getElementById('sampleTotal') ? document.getElementById('sampleTotal').textContent : '0';
+            var batchCount = document.getElementById('batchCount') ? document.getElementById('batchCount').textContent : '0';
+            
+            doc.text('Today Harvest Batches: ' + todayBatch, marginLeft + 5, yPos);
+            yPos += lineHeight;
+            doc.text('Total Analysis: ' + totalAnalysis, marginLeft + 5, yPos);
+            yPos += lineHeight;
+            doc.text('Average Analysis Time: ' + avgTime, marginLeft + 5, yPos);
+            yPos += lineHeight;
+            doc.text('Total Samples: ' + sampleTotal + ' (Batches: ' + batchCount + ')', marginLeft + 5, yPos);
+            yPos += 15;
+            
+            // 品质分布分析
+            doc.setFontSize(14);
+            doc.setTextColor(95, 184, 120);
+            doc.text('2. Quality Distribution Analysis', marginLeft, yPos);
+            yPos += 10;
+            
+            doc.setFontSize(10);
+            doc.setTextColor(0, 0, 0);
+            var excellentCount = document.getElementById('excellentCount') ? document.getElementById('excellentCount').textContent : '0%';
+            var excellentNumber = document.getElementById('excellentNumber') ? document.getElementById('excellentNumber').textContent : '0个';
+            var goodCount = document.getElementById('goodCount') ? document.getElementById('goodCount').textContent : '0%';
+            var goodNumber = document.getElementById('goodNumber') ? document.getElementById('goodNumber').textContent : '0个';
+            var averageCount = document.getElementById('averageCount') ? document.getElementById('averageCount').textContent : '0%';
+            var averageNumber = document.getElementById('averageNumber') ? document.getElementById('averageNumber').textContent : '0个';
+            var poorCount = document.getElementById('poorCount') ? document.getElementById('poorCount').textContent : '0%';
+            var poorNumber = document.getElementById('poorNumber') ? document.getElementById('poorNumber').textContent : '0个';
+            var passRate = document.getElementById('passRate') ? document.getElementById('passRate').textContent : '0%';
+            var avgSize = document.getElementById('avgSize') ? document.getElementById('avgSize').textContent : '0cm';
+            
+            doc.text('Excellent Radish: ' + excellentCount + ' (' + excellentNumber + ')', marginLeft + 5, yPos);
+            yPos += lineHeight;
+            doc.text('Good Radish: ' + goodCount + ' (' + goodNumber + ')', marginLeft + 5, yPos);
+            yPos += lineHeight;
+            doc.text('Average Radish: ' + averageCount + ' (' + averageNumber + ')', marginLeft + 5, yPos);
+            yPos += lineHeight;
+            doc.text('Poor Radish: ' + poorCount + ' (' + poorNumber + ')', marginLeft + 5, yPos);
+            yPos += lineHeight;
+            doc.text('Overall Pass Rate: ' + passRate, marginLeft + 5, yPos);
+            yPos += lineHeight;
+            doc.text('Average Size: ' + avgSize, marginLeft + 5, yPos);
+            yPos += 15;
+            
+            // 问题分析
+            doc.setFontSize(14);
+            doc.setTextColor(95, 184, 120);
+            doc.text('3. Problem Analysis', marginLeft, yPos);
+            yPos += 10;
+            
+            doc.setFontSize(10);
+            doc.setTextColor(0, 0, 0);
+            var shapeDefect = document.getElementById('shapeDefect') ? document.getElementById('shapeDefect').textContent : '0%';
+            var sizeDefect = document.getElementById('sizeDefect') ? document.getElementById('sizeDefect').textContent : '0%';
+            var surfaceDefect = document.getElementById('surfaceDefect') ? document.getElementById('surfaceDefect').textContent : '0%';
+            var otherDefect = document.getElementById('otherDefect') ? document.getElementById('otherDefect').textContent : '0%';
+            
+            doc.text('Shape Abnormality: ' + shapeDefect, marginLeft + 5, yPos);
+            yPos += lineHeight;
+            doc.text('Size Deviation: ' + sizeDefect, marginLeft + 5, yPos);
+            yPos += lineHeight;
+            doc.text('Surface Damage: ' + surfaceDefect, marginLeft + 5, yPos);
+            yPos += lineHeight;
+            doc.text('Other Issues: ' + otherDefect, marginLeft + 5, yPos);
+            yPos += 15;
+            
+            // 检测报告
+            doc.setFontSize(14);
+            doc.setTextColor(95, 184, 120);
+            doc.text('4. Detection Report', marginLeft, yPos);
+            yPos += 10;
+            
+            doc.setFontSize(10);
+            doc.setTextColor(0, 0, 0);
+            var avgRegularity = document.getElementById('avgRegularity') ? document.getElementById('avgRegularity').textContent : '0分';
+            
+            doc.text('Qualified Size Range: 26-32cm', marginLeft + 5, yPos);
+            yPos += lineHeight;
+            doc.text('Shape Regularity Standard Score: >=85', marginLeft + 5, yPos);
+            yPos += lineHeight;
+            doc.text('Average Regularity: ' + avgRegularity, marginLeft + 5, yPos);
+            yPos += lineHeight;
+            doc.text('Detection Status: Normal Operation', marginLeft + 5, yPos);
+            yPos += 15;
+            
+            // 优化建议
+            doc.setFontSize(14);
+            doc.setTextColor(95, 184, 120);
+            doc.text('5. Optimization Suggestions', marginLeft, yPos);
+            yPos += 10;
+            
+            doc.setFontSize(10);
+            doc.setTextColor(0, 0, 0);
+            doc.text('Harvest Optimization Suggestions:', marginLeft + 5, yPos);
+            yPos += lineHeight;
+            doc.text('1. Adjust harvester blade angle to reduce shape irregularities', marginLeft + 10, yPos);
+            yPos += lineHeight;
+            doc.text('2. Optimize harvesting speed to reduce surface damage rate', marginLeft + 10, yPos);
+            yPos += lineHeight;
+            doc.text('3. Enhance size detection algorithms to improve screening accuracy', marginLeft + 10, yPos);
+            yPos += lineHeight;
+            doc.text('4. Regularly calibrate detection equipment to ensure data accuracy', marginLeft + 10, yPos);
+            yPos += 20;
+            
+            // 页脚
+            doc.setFontSize(8);
+            doc.setTextColor(100, 100, 100);
+            doc.text('© 2025 White Radish Harvest Quality Analysis System', marginLeft, yPos);
+            yPos += 5;
+            doc.text('Technical Support: Agricultural Intelligence Detection Center', marginLeft, yPos);
+            yPos += 5;
+            doc.text('Contact: 400-888-9999', marginLeft, yPos);
+            
+            // 生成文件名（包含详细日期时间）
+            var fileName = 'White_Radish_Quality_Report_' + 
+                          now.getFullYear() + 
+                          (now.getMonth() + 1).toString().padStart(2, '0') + 
+                          now.getDate().toString().padStart(2, '0') + '_' +
+                          now.getHours().toString().padStart(2, '0') + 
+                          now.getMinutes().toString().padStart(2, '0') + 
+                          now.getSeconds().toString().padStart(2, '0') + '.pdf';
+            
+            // 保存PDF
+            try {
+                doc.save(fileName);
+                console.log('🎉 PDF报告生成成功:', fileName);
+            } catch (saveError) {
+                console.error('❌ PDF保存失败:', saveError);
+                throw saveError;
+            }
+        }
+        
+        // 生成CSV格式报告（备用方案）
+        function generateCSVReport() {
+            console.log('生成CSV格式报告');
+            
+            var now = new Date();
+            var dateStr = now.getFullYear() + '年' + 
+                         (now.getMonth() + 1).toString().padStart(2, '0') + '月' + 
+                         now.getDate().toString().padStart(2, '0') + '日';
+            var timeStr = now.getHours().toString().padStart(2, '0') + ':' + 
+                         now.getMinutes().toString().padStart(2, '0') + ':' + 
+                         now.getSeconds().toString().padStart(2, '0');
+            var fullDateTime = dateStr + ' ' + timeStr;
+            
+            // 获取数据
+            var todayBatch = document.getElementById('todayBatch') ? document.getElementById('todayBatch').textContent : '0';
+            var totalAnalysis = document.getElementById('totalAnalysis') ? document.getElementById('totalAnalysis').textContent : '0';
+            var avgTime = document.getElementById('avgTime') ? document.getElementById('avgTime').textContent : '0s';
+            var sampleTotal = document.getElementById('sampleTotal') ? document.getElementById('sampleTotal').textContent : '0';
+            var batchCount = document.getElementById('batchCount') ? document.getElementById('batchCount').textContent : '0';
+            var excellentCount = document.getElementById('excellentCount') ? document.getElementById('excellentCount').textContent : '0%';
+            var goodCount = document.getElementById('goodCount') ? document.getElementById('goodCount').textContent : '0%';
+            var averageCount = document.getElementById('averageCount') ? document.getElementById('averageCount').textContent : '0%';
+            var poorCount = document.getElementById('poorCount') ? document.getElementById('poorCount').textContent : '0%';
+            var passRate = document.getElementById('passRate') ? document.getElementById('passRate').textContent : '0%';
+            var avgSize = document.getElementById('avgSize') ? document.getElementById('avgSize').textContent : '0cm';
+            var shapeDefect = document.getElementById('shapeDefect') ? document.getElementById('shapeDefect').textContent : '0%';
+            var sizeDefect = document.getElementById('sizeDefect') ? document.getElementById('sizeDefect').textContent : '0%';
+            var surfaceDefect = document.getElementById('surfaceDefect') ? document.getElementById('surfaceDefect').textContent : '0%';
+            var otherDefect = document.getElementById('otherDefect') ? document.getElementById('otherDefect').textContent : '0%';
+            var avgRegularity = document.getElementById('avgRegularity') ? document.getElementById('avgRegularity').textContent : '0分';
+            
+            // 构建CSV内容
+            var csvContent = '白萝卜收割品质分析报告\n';
+            csvContent += '报告生成时间,' + fullDateTime + '\n\n';
+            csvContent += '总体概况\n';
+            csvContent += '今日收割批次,' + todayBatch + '\n';
+            csvContent += '总分析量,' + totalAnalysis + '\n';
+            csvContent += '平均分析时长,' + avgTime + '\n';
+            csvContent += '样本总数,' + sampleTotal + '\n';
+            csvContent += '批次数,' + batchCount + '\n\n';
+            csvContent += '品质分布分析\n';
+            csvContent += '优质萝卜,' + excellentCount + '\n';
+            csvContent += '良好萝卜,' + goodCount + '\n';
+            csvContent += '一般萝卜,' + averageCount + '\n';
+            csvContent += '不合格萝卜,' + poorCount + '\n';
+            csvContent += '整体合格率,' + passRate + '\n';
+            csvContent += '平均尺寸,' + avgSize + '\n\n';
+            csvContent += '问题分析\n';
+            csvContent += '形状异常,' + shapeDefect + '\n';
+            csvContent += '尺寸偏差,' + sizeDefect + '\n';
+            csvContent += '表面损伤,' + surfaceDefect + '\n';
+            csvContent += '其他问题,' + otherDefect + '\n\n';
+            csvContent += '检测报告\n';
+            csvContent += '合格尺寸范围,26-32cm\n';
+            csvContent += '形状规则度标准分,>=85分\n';
+            csvContent += '平均规则度,' + avgRegularity + '\n';
+            csvContent += '检测状态,正常运行\n\n';
+            csvContent += '优化建议\n';
+            csvContent += '1,调整收割机刀具角度减少形状不规则问题\n';
+            csvContent += '2,优化收割速度降低表面损伤率\n';
+            csvContent += '3,增强尺寸检测算法提高筛选精度\n';
+            csvContent += '4,定期校准检测设备确保数据准确性\n\n';
+            csvContent += '技术支持,农业智能检测中心\n';
+            csvContent += '联系电话,400-888-9999\n';
+            
+            // 创建下载
+            var blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+            var url = URL.createObjectURL(blob);
+            var link = document.createElement('a');
+            link.href = url;
+            link.download = '白萝卜收割品质分析报告_' + 
+                           now.getFullYear() + 
+                           (now.getMonth() + 1).toString().padStart(2, '0') + 
+                           now.getDate().toString().padStart(2, '0') + '_' +
+                           now.getHours().toString().padStart(2, '0') + 
+                           now.getMinutes().toString().padStart(2, '0') + 
+                           now.getSeconds().toString().padStart(2, '0') + '.csv';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            console.log('CSV报告生成成功');
+        }
+        
+        window.addEventListener('resize', function() {
+            if (window.pieChart) window.pieChart.resize();
+            if (window.defectChart) window.defectChart.resize();
+            if (window.trendChart) window.trendChart.resize();
+            if (window.morphChart) window.morphChart.resize();
+        });
+        
+        // DOM加载完成后初始化
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function() {
+                console.log('DOM加载完成，开始初始化');
+                setTimeout(function() {
+                    initCharts();
+                    addEvents();
+                    // 启动后端数据轮询
+                    startDataPolling();
+                }, 300);
+            });
+        } else {
+            // DOM已经加载完成
+            setTimeout(function() {
+                initCharts();
+                addEvents();
+                // 启动后端数据轮询
+                startDataPolling();
+            }, 300);
+        }
+        
+        // 页面完全加载后的备用初始化
+        window.addEventListener('load', function() {
+            console.log('页面完全加载，检查图表状态');
+            setTimeout(function() {
+                if (!window.pieChart || !window.defectChart || !window.trendChart || !window.morphChart) {
+                    console.log('发现未初始化的图表，重新初始化');
+                    initCharts();
+                }
+                addEvents();
+                
+                // 确保数据轮询已启动
+                if (!dataPollingInterval) {
+                    console.log('数据轮询未启动，重新启动');
+                    startDataPolling();
+                }
+            }, 500);
+        });
+        
+        // 页面卸载时停止轮询
+        window.addEventListener('beforeunload', function() {
+            console.log('页面即将卸载，停止数据轮询');
+            stopDataPolling();
+        });
+        
+        // Layui加载完成后的初始化
+        if (window.layui) {
+            layui.use(function(){
+                console.log('Layui加载完成');
+            });
+        }
+    </script>
+</body>
+</html> 

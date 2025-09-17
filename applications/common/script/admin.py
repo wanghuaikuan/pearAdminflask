@@ -550,9 +550,9 @@ def add_user_role():
 
 def add_role_power():
     admin_powers = Power.query.filter(Power.id.in_([1, 3, 4, 9, 12, 13, 17, 18, 44, 48])).all()
-    admin_user = Role.query.filter_by(id=2).first()
+    admin_role = Role.query.filter_by(id=1).first()  # 修复：应该给ID=1的角色分配权限
     for i in admin_powers:
-        admin_user.power.append(i)
+        admin_role.power.append(i)
     db.session.commit()
 
 

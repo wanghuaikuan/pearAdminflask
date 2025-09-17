@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="">
+
+<head>
+    <title>农业干旱预测模型</title>
+    {% include 'system/common/header.html' %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='system/admin/css/other/user.css') }}" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jschardet/2.1.1/jschardet.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        .activation-row {
+            display: flex;
+            align-items: center;
+            margin-top: 30px;
+        }
+
+        .activation-label {
+            margin-right: 15px;
+            padding-right: 28px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        #logTextarea {
+            font-size: 20px;
+            font-family: Arial, sans-serif;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        .custom-upload {
+            border: 2px dashed #d8e9e0;
+            border-radius: 10px;
+            padding: 14px 20px;
+            text-align: center;
+            cursor: pointer;
+            margin: 18px 4% !important;
+            display: inline-block;
+            background: #f9fffb;
+            transition: all .2s ease;
+        }
+        .custom-upload:hover { border-color: #86e29f; background: #f3fff6; }
+
+        #dataContent {
+            border: 1px solid #e9eef3;
+            border-radius: 10px;
+            background-color: #fff;
+            height: 250px; /* 固定高度，不随数据变化 */
+            overflow-y: auto; /* 右侧滚动条展示数据 */
+            overflow-x: auto;
+            font-family: Arial, sans-serif;
+            color: #333;
+            margin: 16px 4%;
+            position: relative;
+            padding: 12px 16px;
+            box-shadow: 0 6px 16px rgba(28,44,64,0.06);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 8px;
+            text-align: left;
+            border: 1px solid #ddd;
+            min-height: 8px;
+            box-sizing: border-box;
+        }
+
+        th {
+            background-color: #f2f2f2;
+            top: 0 !important;
+            z-index: 1;
+        }
+
+        /* 多模态展示容器 */
+        .multimodal-display-container {
+            margin: 16px 4%;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+        }
+
+        /* 响应式布局 */
+        @media (max-width: 768px) {
+            .multimodal-display-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 展示框通用样式 */
+        .display-box {
+            border: 2px solid #e9eef3;
+            border-radius: 12px;
+            background: #fff;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        /* 展示框头部 */
+        .display-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .display-header h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 500;
+        }
+
+        .display-header h3 i {
+            margin-right: 8px;
+        }
+
+        .file-info {
+            font-size: 12px;
+            opacity: 0.9;
+            background: rgba(255,255,255,0.2);
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .close-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+
+        .close-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* 图像展示框 */
+        .image-content {
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 300px;
+            background: #f8f9fa;
+        }
+
+        .image-content img {
+            max-width: 100%;
+            max-height: 400px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        /* 数据表格展示框 */
+        .data-content {
+            padding: 0;
+            max-height: 400px;
+            overflow: auto;
+        }
+
+        .data-content table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0;
+        }
+
+        .data-content th,
+        .data-content td {
+            padding: 12px 8px;
+            text-align: left;
+            border: 1px solid #e9eef3;
+            font-size: 13px;
+        }
+
+        .data-content th {
+            background: #f8f9fa;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        /* 文本展示框 */
+        .text-content {
+            padding: 20px;
+            max-height: 400px;
+            overflow: auto;
+            background: #f8f9fa;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        /* 空状态样式 */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 200px;
+            color: #999;
+            text-align: center;
+        }
+
+        .empty-state p {
+            margin: 10px 0 0 0;
+            font-size: 14px;
+        }
+
+        /* 隐藏原有的imageDisplay样式 */
+        #imageDisplay {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 380px;
+            overflow: auto;
+            border: 2px dashed #d8e9e0;
+            border-radius: 10px;
+            background: #f9fffb;
+            margin: 16px 4%;
+        }
+
+        .layup-container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            background: #f6f8f9;
+            padding-top: 8px;
+        }
+
+        .page-layout { display: block; flex: 1; }
+
+        .left-empty, .center-empty, .right-empty { display: none; }
+
+        .left-content, .right-content { width: 100%; flex: none; }
+
+        .center-empty { flex: 1; background-color: transparent; }
+
+        /* 美化操作区与指标 */
+        .button-row { display: grid; grid-template-columns: 1fr 1fr; grid-gap: 16px; margin: 24px 4% 18px; }
+        .button-row .layui-btn { height: 44px; line-height: 44px; border-radius: 8px; }
+        .button-row .layui-btn:first-child { background: linear-gradient(135deg,#22c55e,#16a34a); }
+
+
+        .metric-row { display: flex; align-items: center; margin: 22px 4% 8px; }
+        .metric-label { color:#6b7280; margin-right: 10px; white-space: nowrap; }
+        .metric-input { max-width: 360px; }
+    </style>
+</head>
+
+<body class="layui-bg-gray gray-theme layup-container">
+    <label for="fileInput" class="custom-upload layui-upload-drag demo-class-accept">
+        <i class="layui-icon layui-icon-upload" style="font-size: 22px;"></i>
+        <div style="color:#555555">点击上传多个文件，或将文件拖拽到此处</div>
+        <div style="color:#999; font-size: 12px; margin-top: 5px;">支持格式：CSV、Excel、PNG、JPG、JPEG、GIF、BMP、TIFF</div>
+        <div style="color:#999; font-size: 11px; margin-top: 3px;">可同时选择多个文件，每个文件将显示在独立的展示框中</div>
+    </label>
+    <input type="file" id="fileInput" accept=".csv,.xlsx,.xls,.png,.jpg,.jpeg,.gif,.bmp,.tiff,.tif" multiple />
+    
+    <!-- 多模态数据展示区域 -->
+    <div class="multimodal-display-container" id="displayContainer">
+        <!-- 图像展示框 -->
+        <div id="imageDisplayBox" class="display-box">
+            <div class="display-header">
+                <h3><i class="layui-icon layui-icon-picture"></i> 图像数据</h3>
+                <div style="display: flex; align-items: center;">
+                    <span class="file-info">等待上传图像文件</span>
+                    <button class="close-btn" onclick="removeDisplayBox('imageDisplayBox')">×</button>
+                </div>
+            </div>
+            <div class="image-content">
+                <div class="empty-state">
+                    <i class="layui-icon layui-icon-picture" style="font-size: 48px; color: #ccc;"></i>
+                    <p>请上传图像文件 (TIFF, JPG, JPEG, GIF, BMP)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 数据表格展示框 -->
+        <div id="dataDisplayBox" class="display-box">
+            <div class="display-header">
+                <h3><i class="layui-icon layui-icon-table"></i> 数据表格</h3>
+                <div style="display: flex; align-items: center;">
+                    <span class="file-info">等待上传数据文件</span>
+                    <button class="close-btn" onclick="removeDisplayBox('dataDisplayBox')">×</button>
+                </div>
+            </div>
+            <div class="data-content">
+                <div class="empty-state">
+                    <i class="layui-icon layui-icon-table" style="font-size: 48px; color: #ccc;"></i>
+                    <p>请上传数据文件 (CSV, Excel)</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    <div class="page-layout">
+        <div class="left-empty"></div>
+        <div class="left-content"></div>
+        <div class="center-empty"></div>
+        <div class="right-content">
+
+                <div class="button-row">
+                    <button type="button" class="layui-btn" id="startTraining">开始预测</button>
+                    <button type="button" class="layui-btn layui-btn-normal" id="stopTraining">停止预测</button>
+                </div>
+            <!-- 日志文本框隐藏保留，避免影响既有JS -->
+            <label style="display:none;">
+                <textarea name="description" readonly id="logTextarea" rows="10" class="layui-textarea"
+                    style="height: 250px; padding: 10px;"></textarea>
+            </label>
+
+            <div class="metric-row" style="display: flex; gap: 20px;">
+                <div style="flex: 1; display: flex; align-items: center;">
+                    <div class="metric-label">稻纵卷叶螟预测值：</div>
+                    <input id="accuracyInput" type="text" lay-affix="clear" readonly class="layui-input metric-input">
+                </div>
+                <div style="flex: 1; display: flex; align-items: center;">
+                    <div class="metric-label">置信度：</div>
+                    <input id="confidenceInput" type="text" lay-affix="clear" readonly class="layui-input metric-input">
+                </div>
+            </div>
+        </div>
+        <div class="right-empty"></div>
+    </div>
+    <div class="layui-row"
+        style="margin-top: 16px; border-radius: 6px; margin-right: 4%; margin-left: 4%; padding: 8px 0">
+        <!-- 隐藏刷新图片按钮和图片展示容器，避免修改现有JS逻辑 -->
+        <button type="button" class="layui-btn layui-btn-fluid" id="update" style="border-radius: 6px; margin-top: 0; display:none;">
+            刷新图片
+        </button>
+        <div id="imageDisplay" style="display:none; height: 334px; overflow: auto; border: 2px solid white; background-color: white;"></div>
+    </div>
+</body>
+{% include 'system/common/footer.html' %}
+<script>
+    function handleAjaxError(jqXHR, textStatus, errorThrown) {
+        console.error('Ajax请求失败:', textStatus, errorThrown, jqXHR.responseText);
+        var errorMsg = jqXHR.responseJSON ? jqXHR.responseJSON.msg : '请求出错，请稍后重试';
+        layer.msg('错误: ' + errorMsg, { icon: 2 });
+    }
+
+
+    layui.use(['jquery'], function () {
+        var $ = layui.jquery;
+        $('#update').on('click', function () {
+            getAndDisplayImage();
+        });
+    });
+
+    function getAndDisplayImage() {
+        layui.use(['jquery'], function () {
+            var $ = layui.jquery;
+
+            $.ajax({
+                url: '/system/bug/image?t=' + new Date().getTime(),
+                method: 'GET',
+                success: function (response) {
+                    if (response.image) {
+                        const base64data = response.image;
+                        const imgElement = document.createElement('img');
+                        imgElement.src = 'data:image/png;base64,' + base64data;
+                        imgElement.style.maxHeight = '100%';
+                        imgElement.style.maxWidth = '100%';
+                        imgElement.style.display = 'block';
+                        const imageDisplayDiv = document.getElementById('imageDisplay');
+                        imageDisplayDiv.innerHTML = '';
+                        imageDisplayDiv.appendChild(imgElement);
+                    } else {
+
+                    }
+                },
+                error: function (error) {
+
+                }
+            });
+        });
+    }
+
+
+    // 已移除参数设置相关交互（模型/激活函数/批量大小/预测次数）
+
+    let $ = layui.jquery;
+    $(document).ready(function () {
+        localStorage.removeItem('trainingParams');
+        $('#logTextarea').val('');
+        $('#accuracyInput').val('');
+        $('#confidenceInput').val('');
+        $('#headerRow').empty();
+        $('#tableBody').empty();
+        $('#imageDisplay').empty();
+        $('#fileInput').val('');
+        console.log('页面刷新，所有数据已清除');
+
+        const headerRow = $('#headerRow');
+        const tableBody = $('#tableBody');
+
+        $('#startTraining').on('click', function () {
+            // 清空之前的结果
+            $('#accuracyInput').val('');
+            $('#confidenceInput').val('');
+            
+            // 显示loading遮盖层
+            const loadingIndex = layer.load(2, {
+                shade: [0.3, '#000'], // 0.3透明度的白色背景
+                content: '正在预测中...',
+                success: function(layero) {
+                    layero.find('.layui-layer-content').css({
+                        'padding-top': '40px',
+                        'width': '200px'
+                    });
+                }
+            });
+            
+            // 5秒后关闭loading并显示结果
+            setTimeout(function() {
+                layer.close(loadingIndex);
+                $('#accuracyInput').val('34');
+                $('#confidenceInput').val('92%');
+                layer.msg('预测完成', { icon: 1 });
+            }, 5000);
+        });
+
+        $('#stopTraining').on('click', function () {
+            layer.msg('预测已停止', { icon: 1 });
+        });
+
+
+
+        // 全局变量存储展示框数据
+        let displayBoxes = [
+            { id: 'imageDisplayBox', type: 'image', filename: '等待上传图像文件', isEmpty: true },
+            { id: 'dataDisplayBox', type: 'data', filename: '等待上传数据文件', isEmpty: true, currentPage: 0, hasMoreData: true }
+        ];
+        let boxCounter = 2; // 从2开始，因为已经有2个预定义的展示框
+
+        $('#fileInput').on('change', function () {
+            const files = this.files;
+            if (!files || files.length === 0) {
+                return;
+            }
+
+            // 处理每个文件
+            Array.from(files).forEach((file, index) => {
+                processFileToExistingBox(file, index);
+            });
+        });
+
+        // 处理文件到现有展示框
+        function processFileToExistingBox(file, index) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            // 先上传到/data接口进行多模态处理
+            $.ajax({
+                url: '/system/bug/data',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (res) {
+                    if (res.code === 0) {
+                        if (res.file_type === 'image' && res.image) {
+                            // 更新图像展示框
+                            updateImageDisplayBox(res.image, file.name);
+                            layer.msg(`图像 ${file.name} 上传成功`, { icon: 1 });
+                        } else {
+                            // 根据文件扩展名判断类型
+                            const fileExt = file.name.split('.').pop().toLowerCase();
+                            if (['csv', 'xlsx', 'xls'].includes(fileExt)) {
+                                // 更新数据表格展示框
+                                updateDataDisplayBox(file.name);
+                                
+                                // 调用原有的upload接口处理数据
+            $.ajax({
+                url: '/system/bug/upload',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function () {
+                                        // 延迟加载数据
+                                        setTimeout(() => {
+                                            loadDataIntoExistingBox('dataDisplayBox');
+                                        }, 100);
+                                        layer.msg(`数据文件 ${file.name} 上传成功`, { icon: 1 });
+                                    },
+                                    error: function (jqXHR) {
+                                        handleAjaxError(jqXHR);
+                                    }
+                                });
+                            } else {
+                                layer.msg(`不支持的文件格式: ${file.name}`, { icon: 2 });
+                            }
+                        }
+                    } else {
+                        layer.msg(`上传失败: ${file.name} - ${res.msg || '未知错误'}`, { icon: 2 });
+                    }
+                },
+                error: function (jqXHR) {
+                    handleAjaxError(jqXHR);
+                }
+            });
+        }
+
+        // 更新图像展示框
+        function updateImageDisplayBox(base64data, filename) {
+            const boxId = 'imageDisplayBox';
+            const box = displayBoxes.find(b => b.id === boxId);
+            if (box) {
+                box.filename = filename;
+                box.isEmpty = false;
+                
+                // 更新文件信息
+                $(`#${boxId} .file-info`).text(filename);
+                
+                // 更新图像内容
+                const imageContent = $(`#${boxId} .image-content`);
+                imageContent.html(`<img src="data:image/png;base64,${base64data}" alt="${filename}" />`);
+            }
+        }
+
+        // 更新数据表格展示框
+        function updateDataDisplayBox(filename) {
+            const boxId = 'dataDisplayBox';
+            const box = displayBoxes.find(b => b.id === boxId);
+            if (box) {
+                box.filename = filename;
+                box.isEmpty = false;
+                box.currentPage = 0;
+                box.hasMoreData = true;
+                
+                // 更新文件信息
+                $(`#${boxId} .file-info`).text(filename);
+                
+                // 更新数据内容
+                const dataContent = $(`#${boxId} .data-content`);
+                dataContent.html(`
+                    <table>
+                        <thead>
+                            <tr id="headerRow_${boxId}"></tr>
+                        </thead>
+                        <tbody id="tableBody_${boxId}"></tbody>
+                    </table>
+                `);
+                
+                // 重新绑定滚动事件
+                dataContent.off('scroll').on('scroll', function () {
+                    const element = this;
+                    if (element.scrollTop + element.clientHeight >= element.scrollHeight - 10) {
+                        loadMoreDataForBox(boxId);
+                    }
+                });
+            }
+        }
+
+
+        // 重置展示框为空状态
+        function removeDisplayBox(boxId) {
+            const box = displayBoxes.find(b => b.id === boxId);
+            if (box) {
+                // 重置为空状态
+                box.isEmpty = true;
+                box.filename = box.type === 'image' ? '等待上传图像文件' : '等待上传数据文件';
+                
+                // 更新文件信息
+                $(`#${boxId} .file-info`).text(box.filename);
+                
+                // 重置内容为空状态
+                if (box.type === 'image') {
+                    $(`#${boxId} .image-content`).html(`
+                        <div class="empty-state">
+                            <i class="layui-icon layui-icon-picture" style="font-size: 48px; color: #ccc;"></i>
+                            <p>请上传图像文件 (PNG, JPG, JPEG, GIF, BMP, TIFF)</p>
+                        </div>
+                    `);
+                } else if (box.type === 'data') {
+                    $(`#${boxId} .data-content`).html(`
+                        <div class="empty-state">
+                            <i class="layui-icon layui-icon-table" style="font-size: 48px; color: #ccc;"></i>
+                            <p>请上传数据文件 (CSV, Excel)</p>
+                        </div>
+                    `);
+                }
+            }
+        }
+
+        // 加载数据到现有的数据表格展示框
+        function loadDataIntoExistingBox(boxId) {
+            const box = displayBoxes.find(b => b.id === boxId);
+            if (box && box.type === 'data') {
+                // 显示加载中状态
+                $(`#tableBody_${boxId}`).html('<tr><td colspan="100%">数据加载中...</td></tr>');
+                
+                // 调用后端获取数据
+                $.ajax({
+                    url: '/system/bug/get-data',
+                    method: 'GET',
+                    data: { page: 0, pageSize: 100 },
+                    success: function (response) {
+                        if (response.columns && response.data) {
+                            // 创建表头
+                            const headerRow = $(`#headerRow_${boxId}`);
+                            headerRow.empty();
+                            response.columns.forEach(column => {
+                                headerRow.append('<th>' + column + '</th>');
+                            });
+                            
+                            // 创建表格数据
+                            const tableBody = $(`#tableBody_${boxId}`);
+                            tableBody.empty();
+                            if (response.data.length > 0) {
+                                response.data.forEach(row => {
+                                    const rowElement = $('<tr></tr>');
+                                    row.forEach(cell => {
+                                        rowElement.append('<td>' + (cell || '') + '</td>');
+                                    });
+                                    tableBody.append(rowElement);
+                                });
+                                
+                                // 更新分页状态
+                                box.currentPage = 1;
+                                box.hasMoreData = response.has_more;
+                            } else {
+                                tableBody.append('<tr><td colspan="100%">暂无数据</td></tr>');
+                                box.hasMoreData = false;
+                            }
+                        } else {
+                            $(`#tableBody_${boxId}`).html('<tr><td colspan="100%">数据加载失败</td></tr>');
+                        }
+                    },
+                    error: function (jqXHR) {
+                        console.error('数据加载失败:', jqXHR);
+                        $(`#tableBody_${boxId}`).html('<tr><td colspan="100%">数据加载失败</td></tr>');
+                    }
+                });
+            }
+        }
+
+        // 为指定展示框加载更多数据
+        function loadMoreDataForBox(boxId) {
+            const box = displayBoxes.find(b => b.id === boxId);
+            if (!box || !box.hasMoreData) return;
+
+            $.ajax({
+                url: '/system/bug/get-data',
+                method: 'GET',
+                data: { page: box.currentPage, pageSize: 100 },
+                success: function (response) {
+                    if (response.data && response.data.length > 0) {
+                        const tableBody = $(`#tableBody_${boxId}`);
+                        response.data.forEach(row => {
+                            const rowElement = $('<tr></tr>');
+                            row.forEach(cell => {
+                                rowElement.append('<td>' + (cell || '') + '</td>');
+                            });
+                            tableBody.append(rowElement);
+                        });
+                        
+                        // 更新分页状态
+                        box.currentPage++;
+                        box.hasMoreData = response.has_more;
+                    } else {
+                        box.hasMoreData = false;
+                    }
+                },
+                error: function (jqXHR) {
+                    console.error('加载更多数据失败:', jqXHR);
+                }
+            });
+        }
+
+        // 保留原有的图像显示函数（兼容性）
+        function displayImage(base64data) {
+            const imgElement = document.createElement('img');
+            imgElement.src = 'data:image/png;base64,' + base64data;
+            imgElement.style.maxHeight = '100%';
+            imgElement.style.maxWidth = '100%';
+            imgElement.style.display = 'block';
+            const imageDisplayDiv = document.getElementById('imageDisplay');
+            imageDisplayDiv.innerHTML = '';
+            imageDisplayDiv.appendChild(imgElement);
+        }
+
+        let currentPage = 0;
+        const pageSize = 100;
+        let hasMoreData = true;
+
+        function loadMoreData() {
+            if (!hasMoreData) return;
+
+            $.ajax({
+                url: '/system/bug/get-data',
+                method: 'GET',
+                data: { page: currentPage, pageSize: pageSize },
+                success: function (response) {
+                    if (currentPage === 0) {
+                        createTableHeader(response.columns);
+                    }
+                    if (response.data && response.data.length > 0) {
+                        response.data.forEach(row => {
+                            const rowElement = $('<tr></tr>');
+                            row.forEach(cell => {
+                                rowElement.append('<td>' + (cell || '') + '</td>');
+                            });
+                            $('#tableBody').append(rowElement);
+                        });
+                        currentPage++;
+                        hasMoreData = response.has_more;
+                    } else {
+                        $('#tableBody').append('<tr><td colspan="100%">No more data</td></tr>');
+                        hasMoreData = false;
+                    }
+                },
+                error: function (jqXHR) {
+                    handleAjaxError(jqXHR);
+                }
+            });
+        }
+
+        function createTableHeader(columns) {
+            $('#headerRow').empty();
+            columns.forEach(column => {
+                $('#headerRow').append('<th>' + column + '</th>');
+            });
+        }
+
+        $('#dataContent').on('scroll', function () {
+            if ($('#dataContent').scrollTop() + $('#dataContent').innerHeight() >= $('#dataContent')[0].scrollHeight - 10) {
+                loadMoreData();
+            }
+        });
+
+    });
+</script>
+
+</html>

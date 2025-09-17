@@ -85,6 +85,7 @@ layui.define(['message', 'table', 'jquery', 'element', 'yaml', 'form', 'tab', 'm
 					control: isControl(param) === 'true' || isControl(param) === true ? 'control' : false, // control
 					controlWidth: param.menu.controlWidth,
 					defaultMenu: 0,
+					defaultOpen: param.menu.defaultOpen !== undefined ? param.menu.defaultOpen : 0,
 					accordion: param.menu.accordion,
 					url: param.menu.data,
 					data: param.menu.data,

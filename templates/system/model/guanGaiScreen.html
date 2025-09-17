@@ -1,0 +1,1269 @@
+<!doctype html>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>灌溉评价指标预测</title>
+    <link rel="stylesheet" href="/static/index/css/index.css">
+    <style>
+        #data-display {
+            max-height: calc(100vh - 14vh); /* 设置最大高度为距离底部20vh */
+            overflow-y: auto; /* 添加垂直滚动条 */
+            padding: 10px; /* 添加内边距 */
+
+            width: 100%; /* 设置宽度为100% */
+        }
+        #scroll-container {
+            max-height: 100%; /* 设置最大高度 */
+            overflow-y: hidden; /* 隐藏垂直滚动条 */
+
+            color: #e0f7fa; /* 文字颜色 */
+            padding: 10px;
+            border-radius: 5px; /* 圆角 */
+            display: flex;
+            flex-direction: column;
+            animation: scroll 10s linear infinite; /* 添加滚动动画 */
+        }
+              #data-display {
+            max-height: calc(100vh - 14vh); /* 设置最大高度为距离底部20vh */
+            overflow-y: auto; /* 添加垂直滚动条 */
+            padding: 10px; /* 添加内边距 */
+            background-color: #073150; /* 设置背景色为深蓝色 */
+            width: 100%; /* 设置宽度为100% */
+        }
+
+        table {
+            width: 100%; /* 表格宽度100% */
+            border-collapse: collapse; /* 合并边框 */
+            background-color: #073150; /* 表格背景色为深蓝色 */
+            border: none; /* 去掉表格外边框 */
+            text-align: center; /* 添加此行以使表格内容居中对齐 */
+        }
+
+        td {
+            border: 1px solid #ccc; /* 单元格边框 */
+            padding: 10px; /* 单元格内边距 */
+            background-color: #073150; /* 单元格背景色为深蓝色 */
+            color: white; /* 设置单元格文字颜色为白色 */
+            white-space: nowrap; /* 防止文字换行 */
+            width: 150px; /* 设置列宽为150px */
+        }
+
+        tr:nth-child(even) td {
+            background-color: #0a4e5c; /* 偶数行的单元格背景色为稍浅的蓝色 */
+        }
+
+        .loading {
+            text-align: center;
+            padding: 10px;
+        }
+
+        .value {
+            display: block; /* 使数字在文字下面显示 */
+            font-size: 1.5em; /* 增大数字的字体大小 */
+            color: #00BFFF; /* 设置为浅蓝色以适应背景颜色 */
+            margin-top: 3px; /* 减小上边距以减少文字和数字之间的间距 */
+            line-height: 1.2; /* 设置行高以增加可读性 */
+        }
+
+        .list li {
+            display: block; /* 使用块级布局 */
+            margin-bottom: 33px; /* 增加下边距以分隔每个列表项 */
+        }
+
+        .data-table {
+            width: 100%; /* 确保表格宽度为100% */
+            border-collapse: collapse; /* 合并边框 */
+            background-color: #073150; /* 表格背景色为深蓝色 */
+            border: none; /* 去掉表格外边框 */
+            text-align: center; /* 表格内容居中对齐 */
+        }
+
+        .carousel {
+            position: relative;
+            width: 100%;
+            height: 300px; /* 根据需要调整高度 */
+            overflow: hidden;
+        }
+
+        .carousel-image {
+            width: 90%;
+            height: auto;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transition: opacity 1s ease-in-out;
+        }
+
+        .image-container {
+            position: relative; /* 使tooltip相对于图片定位 */
+            display: inline-block; /* 使容器适应内容 */
+        }
+
+        #scroll-container {
+            max-height: 100%; /* 设置最大高度 */
+            overflow-y: hidden; /* 隐藏垂直滚动条 */
+
+            color: #e0f7fa; /* 文字颜色 */
+            padding: 10px;
+            border-radius: 5px; /* 圆角 */
+            display: flex;
+            flex-direction: column;
+            animation: scroll 10s linear infinite; /* 添加滚动动画 */
+        }
+
+        .data-row {
+            display: flex; /* 使用flex布局 */
+            justify-content: space-between; /* 平均分布 */
+            padding: 5px;
+            border-bottom: 1px solid #ffffff; /* 分隔线 */
+        }
+
+        .data-item {
+            flex: 1; /* 每列占据相同的空间 */
+            text-align: center; /* 文字居中 */
+            color: #87CEEB; /* 设置为天蓝色以提高可见性 */
+            font-weight: bold; /* 加粗字体 */
+        }
+
+        .header-row {
+            background-color: #0a4e5c; /* 设置标题行背景色 */
+            color: #FFFFFF; /* 设置标题行文字颜色为白色 */
+        }
+
+        .tooltip {
+            visibility: hidden; /* 默认隐藏 */
+            width: 120px; /* 信息框宽度 */
+            background-color: rgba(0, 0, 0, 0.7); /* 背景色 */
+            color: #fff; /* 文字颜色 */
+            text-align: center; /* 文字居中 */
+            border-radius: 5px; /* 圆角 */
+            padding: 5px; /* 内边距 */
+            position: absolute; /* 绝对定位 */
+            z-index: 1; /* 确保在其他元素之上 */
+            bottom: 100%; /* 在图片上方 */
+            left: 50%; /* 水平居中 */
+            margin-left: -60px; /* 向左偏移一半宽度 */
+            opacity: 0; /* 初始透明度 */
+            transition: opacity 0.3s; /* 过渡效果 */
+        }
+
+        .image-container:hover .tooltip {
+            visibility: visible; /* 悬浮时可见 */
+            opacity: 1; /* 悬浮时不透明 */
+        }
+
+        .fixed-header {
+            position: sticky; /* 使用粘性定位 */
+            top: 0; /* 固定在顶部 */
+            background-color: #073150; /* 背景色与表格一致 */
+            z-index: 10; /* 确保在其他内容之上 */
+        }
+
+        .scrollable-content {
+            max-height: calc(100vh - 14vh - 50px); /* 根据需要调整高度 */
+            overflow-y: auto; /* 添加垂直滚动条 */
+        }
+
+
+        table {
+            width: 100%; /* 表格宽度100% */
+            border-collapse: collapse; /* 合并边框 */
+            background-color: #073150; /* 表格背景色为深蓝色 */
+            border: none; /* 去掉表格外边框 */
+            text-align: center; /* 添加此行以使表格内容居中对齐 */
+        }
+
+        td {
+            border: 1px solid #ccc; /* 单元格边框 */
+            padding: 10px; /* 单元格内边距 */
+            background-color: #073150; /* 单元格背景色为深蓝色 */
+            color: white; /* 设置单元格文字颜色为白色 */
+            white-space: nowrap; /* 防止文字换行 */
+            width: 150px; /* 设置列宽为150px */
+        }
+
+        tr:nth-child(even) td {
+            background-color: #0a4e5c; /* 偶数行的单元格背景色为稍浅的蓝色 */
+        }
+
+        .value {
+            display: block; /* 使数字在文字下面显示 */
+            font-size: 1.5em; /* 增大数字的字体大小 */
+            color: #00BFFF; /* 设置为浅蓝色以适应背景颜色 */
+            margin-top: 3px; /* 减小上边距以减少文字和数字之间的间距 */
+            line-height: 1.2; /* 设置行高以增加可读性 */
+        }
+
+        .list li {
+            display: block; /* 使用块级布局 */
+            margin-bottom: 33px; /* 增加下边距以分隔每个列表项 */
+        }
+    </style>
+    <script src="/static/index/js/jquery.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
+    <script>
+        $(function () {
+            $('.myscroll').myScroll({
+                speed: 60, //数值越大，速度越慢
+                rowHeight: 38 //li的高度
+            });
+        })
+        $(document).ready(function () {
+            var whei = $(window).width()
+            $("html").css({
+                fontSize: whei / 22
+            });
+            $(window).resize(function () {
+                var whei = $(window).width();
+                $("html").css({
+                    fontSize: whei / 22
+                })
+            });
+        });
+    </script>
+</head>
+
+<body>
+
+<div class="main">
+    <!--头部-->
+    <div class="header">
+        <div class="header-left"></div>
+        <div class="header-cen" style="color: white;">
+            <h1>灌溉评价指标预测大屏</h1>
+        </div>
+        <div class="header-right" id="time" style="color:white;"></div>
+    </div>
+    <div class="content">
+        <div class="content-left fl" style="width: 26%;">
+            <div class="left-top">
+                <div class="title">
+                    <span>今日各项指标</span>
+                </div>
+                <div class="list">
+                    <ul>
+                        <li>平均地表气温<span class="value" style="color:#0066FF ;">-109.08</span></li>
+                        <li>日最高地表气温<span class="value" style="color: #0066FF;">20.92</span></li>
+                        <li>日地表最低气温<span class="value" style="color: #0066FF;">-174.31</span></li>
+                        <li>平均相对湿度<span class="value" style="color: #0066FF;">50.46</span></li>
+                        <li>平均风速<span class="value" style="color: #0066FF;">15.38</span></li>
+                        <li>日照时数<span class="value" style="color: #0066FF;">48.00</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="left-center">
+                <div class="title">
+                    <span>灌溉潜在基数量</span>
+                </div>
+                <div class="allnav" id="ceshi18"></div>
+            </div>
+            <div class="left-bottom">
+                <div class="title">
+                    <span>数据采集状况</span>
+                </div>
+                <div style="display: flex; gap: 10px;margin-top: 50px"> <!-- gap 控制间距 -->
+                    <div id="ceshi3" style="width: 150px; height: 150px;"></div>
+                    <div id="ceshi4" style="width: 150px; height: 150px;"></div>
+                    <div id="ceshi5" style="width: 150px; height: 150px; "></div>
+                </div>
+            </div>
+        </div>
+        <div class="content-center fl" style="height: 84vh; width: 47%;">
+            <!--头部-->
+            <div id="data-display"></div>
+        </div>
+        <!--右边-->
+        <div class="content-right fr" style="width: 27%;">
+            <!--右上-->
+            <div class="right-top">
+                <!--选项卡内容-->
+                <div id="tab_content">
+                    <div class="dom" style="display: block">
+                        <a href="https://data.cma.cn/data/online/t/1" target="_blank">
+                            <img src="/uploads/image/降雨量.png" alt="国家气象局"
+                                 style="width: 100%; height: 270px !important;">
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <!--右中-->
+            <div class="right-center">
+                <div class="title">
+                    <span>往期数据告警</span>
+                </div>
+                 <div class="scroll-content" id="dataPreviewContent"
+                     style="font-size: 18px; color: #008080; overflow: hidden; height: 260px;">
+                    <div id="scroll-container"
+                         style="overflow-y: hidden; height: 90%; display: flex; flex-direction: column;"></div>
+                </div>
+            </div>
+            <div class="right-bottom">
+                <div class="title">
+                    <span>灌溉等级评估</span>
+                </div>
+                <div class="allnav" id="ceshi1"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script src="/static/index/js/echarts.min.js"></script>
+<script src="/static/index/js/jquery.min.js"></script>
+<script src="/static/index/js/echart.js"></script>
+<script src="/static/index/js/fontscroll.js"></script>
+
+
+<script>
+    //顶部时间
+    function getTime() {
+        var myDate = new Date();
+        var myYear = myDate.getFullYear(); //获取完整的年份(4位,1970-????)
+        var myMonth = myDate.getMonth() + 1; //获取当前月份
+        var myToday = myDate.getDate(); //获取当前日(1-31)
+        var myDay = myDate.getDay(); //获取当前星期X(0-6,0代表星期天)
+        var myHour = myDate.getHours(); //获取当前小时数(0-23)
+        var myMinute = myDate.getMinutes(); //获取当前分钟数(0-59)
+        var mySecond = myDate.getSeconds(); //获取当前秒数(0-59)
+        var week = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+        var nowTime;
+
+        nowTime = myYear + '-' + fillZero(myMonth) + '-' + fillZero(myToday) + '&nbsp;&nbsp;' + fillZero(myHour) + ':' + fillZero(myMinute) + ':' + fillZero(mySecond) + '&nbsp;&nbsp;' + week[myDay] + '&nbsp;&nbsp;';
+        $('#time').html(nowTime);
+    };
+
+    function fillZero(str) {
+        var realNum;
+        if (str < 10) {
+            realNum = '0' + str;
+        } else {
+            realNum = str;
+        }
+        return realNum;
+    }
+
+    setInterval(getTime, 1000);
+</script>
+
+<!-- 首先在HTML中引入xlsx库 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+     function ceshi18() {
+    var element = document.getElementById('ceshi18');
+    if (element) {
+        var myChart = echarts.init(element); // 使用暗色主题
+
+
+        var cityData = ['漳州市', '天津市', '开封市', '日喀市', '滨州市', '泰水市'];
+        var mockData = [28000, 22000, 18000, 12000, 8000, 15000];
+
+        option = {
+
+            grid: {
+                top: 70,
+                left: 60,
+                right: 40,
+                bottom: 35
+            },
+            xAxis: {
+                type: 'category',
+                data: cityData,
+                axisLabel: {
+                    color: '#fff',
+                    fontSize: 12,
+                    interval: 0
+                },
+                axisLine: {
+                    lineStyle: {
+                        color: '#666'
+                    }
+                },
+                axisTick: {
+                    show: false
+                }
+            },
+            yAxis: {
+                type: 'value',
+                max: 30000,
+                interval: 10000,
+                axisLabel: {
+                    color: '#999',
+                    fontSize: 12,
+                    formatter: function(value) {
+                        return value / 10000 + '万';
+                    }
+                },
+                splitLine: {
+                    lineStyle: {
+                        color: '#444',
+                        type: 'dashed'
+                    }
+                },
+                axisLine: {
+                    show: false
+                }
+            },
+            series: [{
+                type: 'bar',
+                barWidth: '40%',
+                itemStyle: {
+                    color: '#00CC77',
+                    borderRadius: [4, 4, 0, 0]
+                },
+                label: {
+                    show: true,
+                    position: 'top',
+                    color: '#00CC77',
+                    fontSize: 12
+                },
+                data: mockData.map(v => {
+                    return {
+                        value: v,
+                        itemStyle: {
+                            color: v >= 20000 ? '#00CC77' : '#00CC77AA' // 超过2万用实色
+                        }
+                    }
+                })
+            }]
+        };
+
+        myChart.setOption(option);
+        window.addEventListener('resize', myChart.resize);
+    } else {
+        console.log("element not found");
+    }
+}
+     $(document).ready(function() {
+    // 确保 DOM 加载完成后再执行
+    ceshi18();
+
+
+});
+</script>
+<script>
+     function ceshi8() {
+          var element = document.getElementById('ceshi8'); // 替换为你的元素 ID
+        if (element) {
+        var myChart = echarts.init($("#ceshi8")[0]);
+
+        // 获取当前时间
+        var now = new Date();
+        var hours = now.getHours();
+
+        // 定义时间点
+        var xAxisData = ['0点', '3点', '6点', '9点', '12点', '15点', '18点', '21点'];
+
+        // 计算下一个时间点的起始索引
+        var nextTimeIndex = Math.floor(hours / 3) + 1;
+        // 根据当前的时间来调整 xAxisData
+        var adjustedXAxisData;
+
+        // 如果当前时间是 21:57，nextTimeIndex 将会是 8，所有的时间点都会被循环显示
+        if (nextTimeIndex >= xAxisData.length) {
+            nextTimeIndex = 0; // 如果超过了 21点，回到 0点
+        }
+        var soilMoistureData = [3, 2, 3, 1, 4, 3, 5, 4]; // 你的土壤湿度数据
+
+        // 创建新的 xAxisData 数组
+        adjustedXAxisData = xAxisData.slice(nextTimeIndex).concat(xAxisData.slice(0, nextTimeIndex));
+
+        console.log(adjustedXAxisData); // 输出调整后的时间点数据
+
+        option = {
+            tooltip: {
+                trigger: 'axis'
+            },
+            toolbox: {
+                show: true,
+                feature: {
+                    mark: {show: true},
+                    dataView: {show: true, readOnly: false},
+                    magicType: {show: true, type: ['line']}, // 只保留折线图
+                    restore: {show: true},
+                    saveAsImage: {show: true}
+                }
+            },
+            grid: {
+                top: 'middle',
+                left: '3%',
+                right: '4%',
+                bottom: '3%',
+                containLabel: true
+            },
+            legend: {
+                data: ['土壤湿度等级'],
+                textStyle: {color: "#fff"},
+
+            },
+            xAxis: [{
+                type: 'category',
+                data: adjustedXAxisData,
+                axisLabel: {
+                    show: true,
+                    textStyle: {color: "#ebf8ac"}
+                },
+                axisLine: {
+                    lineStyle: {color: '#01FCE3'}
+                },
+            }],
+            yAxis: [{
+                type: 'value',
+
+                right: '200%', // 调整为160%以移动文字更右边
+                axisLabel: {
+                    formatter: '{value}',
+                    textStyle: {color: "#2EC7C9"},
+                    padding: [0, 10, 0, 0]
+                },
+                axisLine: {
+                    lineStyle: {color: '#01FCE3'}
+                },
+            }],
+            series: [{
+
+
+                type: 'bar', // 改为柱状图
+                itemStyle: {
+                    normal: {
+                        color: '#FFA500', // 修改为橙色
+                    }
+                },
+                barWidth: '50%', // 设置柱子的宽度
+                data: soilMoistureData,
+                itemStyle: {
+                    normal: {
+                        color: '#AAF487',
+                        borderWidth: 2,
+                    }
+                },
+                smooth: true,
+                visualMap: {
+                    min: 0,
+                    max: 100,
+                    inRange: {
+                        color: ['#76B852', '#F9D423', '#F44336'] // 渐变色
+                    }
+                },
+            }]
+        };
+
+        myChart.setOption(option);
+        window.addEventListener('resize', function () {
+            myChart.resize();
+        })
+        }else {
+            console.log("element8 not found")
+        }
+
+
+    }
+    const filePath = '/uploads/灌溉指数告警（副本）.xlsx'; // 替换为实际文件路径
+
+    fetch(filePath)
+        .then(response => response.arrayBuffer())
+        .then(data => {
+            const workbook = XLSX.read(data, {type: 'array'});
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1});
+
+            // 清空滚动容器
+            const scrollContainer = document.getElementById('scroll-container');
+            scrollContainer.innerHTML = '';
+
+            // 将第一行作为标题插入
+            const headerRow = document.createElement('div');
+            headerRow.className = 'data-row header-row'; // 添加标题行样式
+            jsonData[0].forEach(cell => {
+                const cellDiv = document.createElement('div');
+                cellDiv.className = 'data-item';
+                cellDiv.textContent = cell; // 显示单元格内容
+                headerRow.appendChild(cellDiv);
+            });
+            scrollContainer.appendChild(headerRow); // 添加标题行
+
+            // 将数据插入到滚动容器中，跳过第一行
+            jsonData.slice(1).forEach(row => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'data-row';
+                row.forEach((cell, index) => {
+                    const cellDiv = document.createElement('div');
+                    cellDiv.className = 'data-item';
+                    // 检查第一列是否为日期并格式化
+                    if (index === 0 && typeof cell === 'number') {
+                        const date = new Date((cell - 25569) * 86400 * 1000); // Excel日期转换
+                        cellDiv.textContent = date.toLocaleDateString(); // 格式化为本地日期字符串
+                    } else {
+                        cellDiv.textContent = cell; // 显示单元格内容
+                    }
+                    rowDiv.appendChild(cellDiv);
+                });
+                scrollContainer.appendChild(rowDiv);
+            });
+
+            // 开始滚动播放
+            startScrolling(scrollContainer);
+        })
+        .catch(error => console.error('Error loading the Excel file:', error));
+
+    function startScrolling(container) {
+        const scrollHeight = container.scrollHeight;
+        let currentScroll = 0;
+
+        function scroll() {
+            currentScroll += 0.5; // 每次向上滚动0.5px，减慢速度
+            if (currentScroll >= scrollHeight) {
+                currentScroll = 0; // 重置滚动位置
+            }
+            container.scrollTop = currentScroll; // 更新滚动位置
+            requestAnimationFrame(scroll); // 请求下一帧
+        }
+
+        scroll(); // 启动滚动
+    }
+
+    function ceshi1() {
+        var element = document.getElementById('ceshi1'); // 替换为你的元素 ID
+        if (element) {
+            var myChart1 = echarts.init(document.getElementById('ceshi1'));
+
+            var ydata = [{
+                name: '基本满足',
+                value: 20
+            },
+                {
+                    name: '充分满足',
+                    value: 3
+                },
+                {
+                    name: ' 一般满足',
+                    value: 15
+                },
+                {
+                    name: '严重不足',
+                    value: 16
+                },
+                {
+                    name: '较少满足',
+                    value: 13
+                },
+                {
+                    name: '过剩供水',
+                    value: 12
+                },
+                {
+                    name: '负值',
+                    value: 21
+                }
+
+            ];
+            var color = ["#2d7fec", "#5025f2", "#e753c3", "#f83be2", "#f2719a", "#0066FF", "#00BFFF"]
+            var xdata = ["基本满足", "充分满足", "一般满足", "严重不足", '较少满足', '过剩供水', '负值'];
+
+
+            option = {
+                /*backgroundColor: "rgba(255,255,255,1)",*/
+                color: color,
+                legend: {
+                    orient: "vartical",
+                    x: "left",
+                    top: "center",
+                    left: "53%",
+                    bottom: "0%",
+                    data: xdata,
+                    itemWidth: 8,
+                    itemHeight: 8,
+                    textStyle: {
+                        color: '#fff'
+                    },
+
+
+                    formatter: function (name) {
+                        return '' + name
+                    }
+                },
+                series: [{
+                    type: 'pie',
+                    clockwise: false, //饼图的扇区是否是顺时针排布
+                    minAngle: 2, //最小的扇区角度（0 ~ 360）
+                    radius: ["20%", "60%"],
+                    center: ["30%", "45%"],
+                    avoidLabelOverlap: false,
+                    itemStyle: { //图形样式
+                        normal: {
+                            borderColor: '#ffffff',
+                            borderWidth: 1,
+                        },
+                    },
+                    label: {
+                        normal: {
+                            show: false,
+                            position: 'center',
+                            formatter: '{text|{b}}\n{c} ({d}%)',
+                            rich: {
+                                text: {
+                                    color: "#fff",
+                                    fontSize: 14,
+                                    align: 'center',
+                                    verticalAlign: 'middle',
+                                    padding: 8
+                                },
+                                value: {
+                                    color: "#8693F3",
+                                    fontSize: 24,
+                                    align: 'center',
+                                    verticalAlign: 'middle',
+                                },
+                            }
+                        },
+                        emphasis: {
+                            show: true,
+                            textStyle: {
+                                fontSize: 24,
+                            }
+                        }
+                    },
+                    data: ydata
+                }]
+            };
+            myChart1.setOption(option);
+            myChart1.on('click', function (param) {
+
+                setTimeout(function () {
+                    location.href = "https://gitee.com/iGaoWei/big-data-view";
+                }, 20000);
+            });
+            setTimeout(function () {
+                myChart1.on('mouseover', function (params) {
+                    if (params.name === ydata[0].name) {
+                        myChart1.dispatchAction({
+                            type: 'highlight',
+                            seriesIndex: 0,
+                            dataIndex: 0
+                        });
+                    } else {
+                        myChart1.dispatchAction({
+                            type: 'downplay',
+                            seriesIndex: 0,
+                            dataIndex: 0
+                        });
+                    }
+                });
+
+                myChart1.on('mouseout', function (params) {
+                    myChart1.dispatchAction({
+                        type: 'highlight',
+                        seriesIndex: 0,
+                        dataIndex: 0
+                    });
+                });
+                myChart1.dispatchAction({
+                    type: 'highlight',
+                    seriesIndex: 0,
+                    dataIndex: 0
+                });
+            }, 1000);
+
+            myChart1.currentIndex = -1;
+
+            setInterval(function () {
+                var dataLen = option.series[0].data.length;
+                // 取消之前高亮的图形
+                myChart1.dispatchAction({
+                    type: 'downplay',
+                    seriesIndex: 0,
+                    dataIndex: myChart1.currentIndex
+                });
+                myChart1.currentIndex = (myChart1.currentIndex + 1) % dataLen;
+                // 高亮当前图形
+                myChart1.dispatchAction({
+                    type: 'highlight',
+                    seriesIndex: 0,
+                    dataIndex: myChart1.currentIndex
+                });
+            }, 1000);
+
+            // 使用刚指定的配置项和数据显示图表。
+            /*myChart.setOption(option);*/
+            window.addEventListener("resize", function () {
+                myChart1.resize();
+            });
+        } else {
+            console.log("element not found")
+        }
+
+    }
+
+    function ceshi3() {
+        var element = document.getElementById('ceshi3');
+        if (element) {
+            var myChart = echarts.init(element); // 直接使用原生DOM元素
+            var data = {
+                value: 20.2,
+                text: '-',
+                color: '#4ac7f5',
+                xAxis: ['设备1'],
+                values: [35], // 数值类型
+            };
+
+            var seriesData = []
+            var titleData = []
+            data.values.forEach(function (item, index) {
+                titleData.push({
+                    text: data.xAxis[index],
+                    left: 50 * (index + 1) - .5 + '%',
+                    top: '60%',
+
+                    textAlign: 'center',
+                    textStyle: {
+                        fontSize: '12',
+                        color: '#ffffff',
+                        fontWeight: '400',
+                    },
+                })
+                seriesData.push({
+                    type: 'pie',
+                    radius: ['35', '45'],
+
+                    center: [50 * (index + 1) + '%', '30%'],
+                    hoverAnimation: false,
+                    label: {
+                        normal: {
+                            position: 'center'
+                        },
+                    },
+                    data: [{
+                        value: item,
+                        name: data.text,
+                        itemStyle: {
+                            normal: {
+                                color: data.color,
+                            }
+                        },
+                        label: {
+                            normal: {
+                                show: false,
+                            }
+                        }
+                    },
+                        {
+                            value: 100 - item,
+                            name: '占位',
+                            tooltip: {
+                                show: false
+                            },
+                            itemStyle: {
+                                normal: {
+                                    color: '#edf1f4',
+                                }
+                            },
+                            label: {
+                                normal: {
+                                    formatter: item + '',
+                                    textStyle: {
+                                        fontSize: 36,
+                                        color: data.color
+                                    }
+                                },
+
+                            }
+                        }
+                    ]
+                })
+            })
+
+            ////////////////////////////////////////
+
+            let value = data.value || 0
+            option = {
+                /*backgroundColor: '#fff',*/
+                title: titleData,
+                series: seriesData
+            }
+
+            myChart.setOption(option);
+            window.addEventListener('resize', function () {
+                myChart.resize();
+            })
+
+        } else {
+            console.log("element not found")
+        }
+        myChart.setOption(option);
+        window.addEventListener('resize', myChart.resize);
+
+
+    }
+
+    function ceshi4() {
+        var element = document.getElementById('ceshi4'); // 替换为你的元素 ID
+        if (element) {
+            var myChart = echarts.init($("#ceshi4")[0]);
+            /**
+             * 图标所需数据
+             */
+            var data = {
+                value: 20.2,
+                text: '-',
+                color: '#25f3e6',
+                xAxis: ['设备2'],
+                values: ['46'],
+            }
+
+            var seriesData = []
+            var titleData = []
+            data.values.forEach(function (item, index) {
+                titleData.push({
+                    text: data.xAxis[index],
+                    left: 50 * (index + 1) - .5 + '%',
+                    top: '60%',
+
+                    textAlign: 'center',
+                    textStyle: {
+                        fontSize: '12',
+                        color: '#ffffff',
+                        fontWeight: '400',
+                    },
+                })
+                seriesData.push({
+                    type: 'pie',
+                    radius: ['35', '45'],
+                    center: [50 * (index + 1) + '%', '30%'],
+                    hoverAnimation: false,
+                    label: {
+                        normal: {
+                            position: 'center'
+                        },
+                    },
+                    data: [{
+                        value: item,
+                        name: data.text,
+                        itemStyle: {
+                            normal: {
+                                color: data.color,
+                            }
+                        },
+                        label: {
+                            normal: {
+                                show: false,
+                            }
+                        }
+                    },
+                        {
+                            value: 100 - item,
+                            name: '占位',
+                            tooltip: {
+                                show: false
+                            },
+                            itemStyle: {
+                                normal: {
+                                    color: '#edf1f4',
+                                }
+                            },
+                            label: {
+                                normal: {
+                                    formatter: item + '',
+                                    textStyle: {
+                                        fontSize: 36,
+                                        color: data.color
+                                    }
+                                },
+
+                            }
+                        }
+                    ]
+                })
+            })
+
+            ////////////////////////////////////////
+
+            let value = data.value || 0
+            option = {
+                /*backgroundColor: '#fff',*/
+                title: titleData,
+                series: seriesData
+            }
+
+            myChart.setOption(option);
+            window.addEventListener('resize', function () {
+                myChart.resize();
+            })
+        } else {
+            console.log("element not found")
+        }
+
+
+    }
+
+    function ceshi5() {
+        var element = document.getElementById('ceshi5'); // 替换为你的元素 ID
+        if (element) {
+            var myChart = echarts.init($("#ceshi5")[0]);
+            /**
+             * 图标所需数据
+             */
+            var data = {
+                value: 20.2,
+                text: '-',
+                color: '#ffff43',
+                xAxis: ['设备3'],
+                values: ['39'],
+            }
+
+            var seriesData = []
+            var titleData = []
+            data.values.forEach(function (item, index) {
+                titleData.push({
+                    text: data.xAxis[index],
+                    left: 50 * (index + 1) - .5 + '%',
+                    top: '60%',
+
+                    textAlign: 'center',
+                    textStyle: {
+                        fontSize: '12',
+                        color: '#ffffff',
+                        fontWeight: '400',
+                    },
+                })
+                seriesData.push({
+                    type: 'pie',
+                    radius: ['35', '45'],
+                    center: [50 * (index + 1) + '%', '30%'],
+                    hoverAnimation: false,
+                    label: {
+                        normal: {
+                            position: 'center'
+                        },
+                    },
+                    data: [{
+                        value: item,
+                        name: data.text,
+                        itemStyle: {
+                            normal: {
+                                color: data.color,
+                            }
+                        },
+                        label: {
+                            normal: {
+                                show: false,
+                            }
+                        }
+                    },
+                        {
+                            value: 100 - item,
+                            name: '占位',
+                            tooltip: {
+                                show: false
+                            },
+                            itemStyle: {
+                                normal: {
+                                    color: '#edf1f4',
+                                }
+                            },
+                            label: {
+                                normal: {
+                                    formatter: item + '',
+                                    textStyle: {
+                                        fontSize: 36,
+                                        color: data.color
+                                    }
+                                },
+
+                            }
+                        }
+                    ]
+                })
+            })
+
+            ////////////////////////////////////////
+
+            let value = data.value || 0
+            option = {
+                /*backgroundColor: '#fff',*/
+                title: titleData,
+                series: seriesData
+            }
+
+            myChart.setOption(option);
+            window.addEventListener('resize', function () {
+                myChart.resize();
+            })
+
+        } else {
+            console.log("element5 not found")
+        }
+
+
+    }
+
+    $(document).ready(function () {
+        // 确保 DOM 加载完成后再执行
+        ceshi1();
+        ceshi4();
+        ceshi3();
+        ceshi5()
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+        const url = '/uploads/灌溉指数地区（新）.xlsx';
+        const container = document.querySelector('#data-display');
+
+        // 容器样式设置（完全透明）
+        container.style.cssText = `
+        height: 100%;
+        overflow: hidden;
+        font-family: 'Roboto Mono', monospace;
+        background: transparent !important;
+    `;
+
+        // 滚动参数优化
+        function startAutoScroll(element) {
+            let scrollInterval;
+            const scrollStep = 1.5;
+            const scrollDelay = 30;
+
+            function animateScroll() {
+                const atBottom = element.scrollTop >= (element.scrollHeight - element.clientHeight - 5);
+                element.scrollTop = atBottom ? 0 : element.scrollTop + scrollStep;
+            }
+
+            scrollInterval = setInterval(animateScroll, scrollDelay);
+            element.addEventListener('mouseover', () => clearInterval(scrollInterval));
+            element.addEventListener('mouseout', () => scrollInterval = setInterval(animateScroll, scrollDelay));
+        }
+
+        fetch(url)
+            .then(response => response.arrayBuffer())
+            .then(buffer => {
+                const workbook = XLSX.read(buffer, {type: 'array'});
+                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                const data = XLSX.utils.sheet_to_json(worksheet, {header: 1});
+                const rows = data.slice(0, 61); // 取前61行（包括表头）
+
+                // 创建主容器
+                const wrapper = document.createElement('div');
+                wrapper.style.cssText = `
+                height: 100%;
+                overflow: hidden;
+                position: relative;
+            `;
+
+
+// 固定表头实现
+                const header = document.createElement('div');
+                header.style.cssText = `
+    position: sticky;
+    top: 0;
+    display: grid;
+    grid-template-columns: 80px 80px 95px 85px 85px 100px 93px 94px 90px; /* 手动设置每列的宽度 */
+    gap: 4px; /* 表头单元格之间的间距 */
+    align-items: center;
+    background: #0066FF;
+    color: #FFFFFF;
+    z-index: 100;
+     font-size: 32px !important; /* 强制调整字体大小 */
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border-radius: 4px 4px 0 0;
+    width: calc(100% - 20px); /* 确保表头宽度占满父容器，减去边距 */
+`;
+
+// 生成表头（前9列）
+                data[0].slice(0, 8).forEach((headerText, index) => {
+                    const cell = document.createElement('div');
+                    cell.textContent = headerText;
+                    cell.style.cssText = `
+        display: flex;
+        align-items: center;
+        justify-content: ${index === 0 ? 'center' : 'flex-start'};
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: white;
+        font-size: 17px ; /* 强制调整字体大小 */
+        padding: 1px;
+        box-sizing: border-box;
+    `;
+                    header.appendChild(cell);
+                });
+
+// 数据内容容器
+                const content = document.createElement('div');
+                content.style.cssText = `
+    padding: 0;
+    overflow-y: scroll;
+    overflow-x: hidden;
+    max-height: calc(100% - 10px);
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+`;
+
+// 生成数据行
+                rows.slice(1).forEach(row => {
+                    const line = document.createElement('div');
+                    line.style.cssText = `
+        display: grid;
+        grid-template-columns: 70px 70px 85px 85px 85px 85px 85px 70px 50px; /* 相同的列宽 */
+        gap: 10px; /* 调整间距，确保列对齐并减小行间距 */
+        padding: 0 0; /* 减小行的内边距 */
+        font-size: 22px;
+        color: #00BFFF;
+    `;
+
+                    row.slice(0, 8).forEach((cellData, index) => {
+                        const cell = document.createElement('div');
+                        cell.textContent = cellData;
+                        cell.style.cssText = `
+            display: flex;
+            align-items: center;
+            justify-content: ${index === 0 ? 'center' : 'flex-start'};
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #00BFFF;
+            font-size: ${index < 3 ? '20px' : '20px'};
+            padding: 2px; /* 根据需要调整单元格的内边距 */
+            box-sizing: border-box;
+        `;
+                        line.appendChild(cell);
+                    });
+
+                    // 悬停效果
+                    line.addEventListener('mouseover', () => {
+                        line.style.filter = 'brightness(130%)';
+                        line.style.transform = 'scale(1.02)';
+                        line.style.zIndex = '1';
+                    });
+                    line.addEventListener('mouseout', () => {
+                        line.style.filter = 'brightness(100%)';
+                        line.style.transform = 'scale(1)';
+                        line.style.zIndex = 'auto';
+                    });
+                    content.appendChild(line);
+                });
+
+                wrapper.appendChild(header);
+                wrapper.appendChild(content);
+                container.appendChild(wrapper);
+
+
+                // 启动滚动
+                setTimeout(() => {
+                    if (content.scrollHeight > wrapper.clientHeight) {
+                        startAutoScroll(content);
+                    }
+                }, 500);
+            })
+            .catch(error => {
+                container.innerHTML = `<div style="color:#00FF7F;padding:20px">Error: ${error.message}</div>`;
+            });
+    });
+
+
+</script>
+
+
+</body>
+
+</html>

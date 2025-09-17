@@ -2,7 +2,7 @@
 <html>
 	<head>
 		{% include 'system/common/header.html' %}
-		<title> Pear Admin Flask </title>
+		<title>农情定量定性综合预测预警系统</title>
         <link rel="stylesheet" href="{{ url_for('static', filename='system/admin/css/loader.css') }}"/>
         <link rel="stylesheet" href="{{ url_for('static', filename='system/admin/css/admin.css') }}"/>
 	</head>
@@ -17,7 +17,7 @@
 					<!-- 图 标 -->
 					<img class="logo">
 					<!-- 标 题 -->
-					<span class="title"></span>
+					<span class="title">农情定量定性综合预测预警系统</span>
 				</div>
 				<!-- 顶 部 左 侧 功 能 -->
 				<ul class="layui-nav layui-layout-left">
@@ -34,11 +34,11 @@
 					<li class="layui-nav-item layui-hide-xs message"></li>
 					<li class="layui-nav-item user">
 						<!-- 头 像 -->
-						<a class="layui-icon layui-icon-username" href="javascript:;"></a>
+						<a class="layui-icon layui-icon-username" href="/static/system/admin/images/avatar.jpg"></a>
 						<!-- 功 能 菜 单 -->
 						<dl class="layui-nav-child">
 							<dd><a user-menu-url="/system/user/center" user-menu-id="5555" user-menu-title="基本资料">基本资料</a></dd>
-							<dd><a href="javascript:void(0);" class="logout">注销登录</a></dd>
+							<dd><a href="javascript:void(0);" class="logout">退出</a></dd>
 						</dl>
 					</li>
 					<!-- 主 题 配 置 -->
@@ -46,7 +46,7 @@
 				</ul>
 			</div>
 			<!-- 侧 边 区 域 -->
-			<div class="layui-side layui-bg-black">
+			<div class="layui-side layui-bg-black" >
 				<!-- 菜 单 顶 部 -->
 				<div class="layui-logo">
 					<!-- 图 标 -->
@@ -55,21 +55,22 @@
 					<span class="title"></span>
 				</div>
 				<!-- 菜 单 内 容 -->
-				<div class="layui-side-scroll">
+				<div class="layui-side-scroll" >
 					<div id="sideMenu"></div>
 				</div>
 			</div>
 			<!-- 视 图 页 面 -->
-			<div class="layui-body">
-				<!-- 内 容 页 面 -->
+		    <div class="layui-body">
+{#				<!-- 内 容 页 面 -->#}
 				<div id="content"></div>
-			</div>
+
+{#               <img src="{{ url_for('static/system/images', filename='WHK.png')}}" style="width: 100%;height: auto; min-height: 100%;position: absolute;top: 0;left: 0;" >#}
+            </div>
 			<!-- 页脚 -->
 			<div class="layui-footer layui-text">
 				<span class="left">
 					<span>
-						官网：<a href="http://www.pearadmin.com/team.html" target="_blank">www.pearadmin.com</a>&nbsp;&nbsp;&nbsp;
-						仓库：<a href="https://gitee.com/pear-admin/Pear-Admin-Layui" target="_blank">gitee.com/pear-admin</a>
+						“智能检测技术与模式识别”研究所<a href="http://www.pearadmin.com/team.html" target="_blank">www.pearadmin.com</a>&nbsp;&nbsp;&nbsp;
 					</span>
 				</span>
 				<span class="center"></span>
@@ -96,13 +97,13 @@
 				var admin = layui.admin;
                 let layer = layui.layer;
 				var popup = layui.popup;
-				
+
                 admin.setConfigType('json')
                 admin.setConfigPath("{{ url_for('system.rights.configs') }}")
-				
+
 				admin.render();
-				
-				// 登出逻辑 
+
+				// 登出逻辑
                 admin.logout(function () {
                     let loading = layer.load()
                     $.ajax({
@@ -121,10 +122,10 @@
                       }
                     })
                 })
-				
+
 				// 自定义消息点击回调
 				admin.message(function(id, title, context, form) {});
 			})
-		</script>	
+		</script>
 	</body>
 </html>

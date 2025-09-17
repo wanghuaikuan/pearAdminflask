@@ -57,9 +57,8 @@ def data():
         } for user, dept in query.items],
         count=query.total)
 
-    # 用户增加
 
-
+# 用户增加
 @bp.get('/add')
 @authorize("system:user:add", log=True)
 def add():

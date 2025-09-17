@@ -2,7 +2,7 @@ import os
 from flask import current_app
 from sqlalchemy import desc
 from applications.extensions import db
-from applications.extensions.init_upload import photos
+# from applications.extensions.init_upload import photos
 from applications.models import Photo
 from applications.schemas import PhotoOutSchema
 from applications.common.curd import model_to_dicts
@@ -16,15 +16,17 @@ def get_photo(page, limit):
 
 
 def upload_one(photo, mime):
-    filename = photos.save(photo)
-    file_url = '/_uploads/photos/'+filename
-    # file_url = photos.url(filename)
-    upload_url = current_app.config.get("UPLOADED_PHOTOS_DEST")
-    size = os.path.getsize(upload_url + '/' + filename)
-    photo = Photo(name=filename, href=file_url, mime=mime, size=size)
-    db.session.add(photo)
-    db.session.commit()
-    return file_url
+    # 暂时禁用上传功能，直到flask_uploads兼容性问题解决
+    # filename = photos.save(photo)
+    # file_url = '/_uploads/photos/'+filename
+    # upload_url = current_app.config.get("UPLOADED_PHOTOS_DEST")
+    # size = os.path.getsize(upload_url + '/' + filename)
+    # photo = Photo(name=filename, href=file_url, mime=mime, size=size)
+    # db.session.add(photo)
+    # db.session.commit()
+    # return file_url
+    raise NotImplementedError("上传功能暂时禁用，等待flask_uploads兼容性修复")
+
 
 
 def delete_photo_by_id(_id):

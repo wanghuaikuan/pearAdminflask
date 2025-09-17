@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="">
+
+<head>
+    <title>农业干旱预测模型</title>
+    {% include 'system/common/header.html' %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='system/admin/css/other/user.css') }}" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jschardet/2.1.1/jschardet.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        .activation-row {
+            display: flex;
+            align-items: center;
+            margin-top: 30px;
+        }
+
+        .activation-label {
+            margin-right: 15px;
+            padding-right: 28px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        #logTextarea {
+            font-size: 20px;
+            font-family: Arial, sans-serif;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        .custom-upload {
+            border: 2px dashed white;
+            border-radius: 6px;
+            padding: 4px 20px;
+            text-align: center;
+            cursor: pointer;
+            margin: 8px 4% !important;
+            display: inline-block;
+            background: white;
+        }
+
+        #dataContent {
+            border: 1px solid white;
+            border-radius: 8px;
+            background-color: white;
+            max-height: 70px;
+            overflow-y: auto;
+            font-family: Arial, sans-serif;
+            color: #333;
+            margin: 4px 4%;
+            position: relative;
+            padding: 130px 16px 30px 16px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            padding: 8px;
+            text-align: left;
+            border: 1px solid #ddd;
+            min-height: 8px;
+            box-sizing: border-box;
+        }
+
+        th {
+            background-color: #f2f2f2;
+            top: 0 !important;
+            z-index: 1;
+        }
+
+        #imageDisplay {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 380px;
+            overflow: auto;
+            border: 2px solid white;
+            background-color: white;
+        }
+
+        .layup-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .page-layout {
+            display: flex;
+            flex: 1;
+        }
+
+        .left-empty,
+        .right-empty {
+            flex: 1;
+            background-color: transparent;
+        }
+
+        .left-content,
+        .right-content {
+            flex: 11;
+        }
+
+        .center-empty {
+            flex: 1;
+            background-color: transparent;
+        }
+    </style>
+</head>
+
+<body class="layui-bg-gray gray-theme layup-container">
+    <label for="fileInput" class="custom-upload layui-upload-drag demo-class-accept">
+        <i class="layui-icon layui-icon-upload" style="font-size: 22px;"></i>
+        <div style="color:#555555">点击上传，或将数据集拖拽到此处</div>
+    </label>
+    <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.gif" />
+    <div class="layui-row" style="margin-top: 6px; border-radius: 6px; margin-right: 4%; margin-left: 4%; padding: 8px 0">
+    <div id="imageDisplay1" style="height: 260px; overflow: auto; border: 2px solid white; background-color: white; display: flex; justify-content: center; align-items: center;">
+        <!-- 图片将显示在这里 -->
+    </div>
+    </div>
+    <div class="page-layout">
+        <div class="left-empty"></div>
+        <div class="left-content">
+            <div class="grid-demo grid-demo-bg1"
+                style="margin-bottom: 5px; margin-top: 25px; color: #555555; font-size: 20px;">
+                预测参数设置
+            </div>
+            <div class="layui-form">
+                <div class="layui-row activation-row">
+                    <span class="activation-label">模型选择</span>
+                    <input type="radio" name="model" value="u2net" title="u2net" lay-filter="model-filter"
+                        checked>
+                </div>
+            </div>
+            <div class="layui-form">
+                <div class="layui-row activation-row">
+                    <span class="activation-label">优化算法</span>
+                <input type="radio" name="activation" value="Adam" title="Adam" lay-filter="activation-filter"
+                    checked>
+                <input type="radio" name="activation" value="sgd" title="SGD" lay-filter="activation-filter">
+            
+                </div>
+            </div>
+            <div class="layui-row">
+                <div style="margin-top: 30px; margin-right: 4px;">批量大小
+                    <div class="layui-col-xs-offset2" lay-verify="required" id="batchSize"></div>
+                </div>
+            </div>
+            <div class="layui-row">
+                <div style="margin-top:30px; margin-right: 4px;">预测次数
+                    <div class="layui-col-xs-offset2" lay-verify="required" id="xunLianCiShu"></div>
+                </div>
+            </div>
+        </div>
+        <div class="center-empty"></div>
+        <div class="right-content">
+
+                <div style="display: flex; justify-content: space-between; margin-bottom: 6px; margin-top: 15px;">
+                    <button type="button" class="layui-btn" id="startTraining"
+                        style="border-radius: 6px; flex: 1; margin-right: 5px;">
+                        开始预测
+                    </button>
+                    <button type="button" class="layui-btn" id="stopTraining"
+                        style="border-radius: 6px; flex: 1; margin-left: 5px;">
+                    停止预测
+                </button>
+            </div>
+            <label>
+                <textarea name="description" readonly id="logTextarea" rows="10" class="layui-textarea"
+                    style="height: 250px; padding: 10px;"></textarea>
+            </label>
+            <div class="layui-row">
+                <div style="margin-top: 20px; color: #555555;" readonly class="layui-col-xs5">小麦灌溉保证指数模型回归反演精度：</div>
+                <div style="margin-top: 10px;" class="layui-col-xs7">
+                    <input id="accuracyInput" type="text" name="" lay-affix="clear" readonly class="layui-input">
+                </div>
+            </div>
+        </div>
+        <div class="right-empty"></div>
+    </div>
+    <div class="layui-row"
+        style="margin-top: 16px; border-radius: 6px; margin-right: 4%; margin-left: 4%; padding: 8px 0">
+        <button type="button" class="layui-btn layui-btn-fluid" id="show" style="border-radius: 6px; margin-top: 0">
+            显示历史数据
+        </button>
+        <div style="display: flex;margin-top: 20px;margin-top: 20px;margin-bottom: 20px; height: 400px; overflow: hidden; border: 2px solid white; background-color: white;">
+            <div id="imageDisplay" style="flex: 1; border-right: 1px solid #ddd;">
+                <!-- 左侧图片将显示在这里 -->
+            </div>
+            <div id="imageDisplayRight" style="flex: 1;">
+                <!-- 右侧图片将显示在这里 -->
+            </div>
+        </div>
+    </div>
+</body>
+{% include 'system/common/footer.html' %}
+<script>
+    // 绑定按钮点击事件（网页4/5的事件监听方法）
+document.getElementById('show').addEventListener('click', function() {
+    // 更新精度显示（网页2的数值更新方法）
+    const accuracyInput = document.getElementById('accuracyInput');
+    accuracyInput.value = '93.15%';  // 设置模型精度值
+
+    // 创建右侧图片展示容器（网页1/3的图片插入方法）
+    const rightDisplay = document.getElementById('imageDisplayRight');
+    rightDisplay.innerHTML = `
+        <img src="/uploads/image/反演图片2.png"
+             alt="历史灌溉数据趋势图"
+             style="max-width: 100%; height: auto; padding: 10px;"
+             class="responsive-img">`;  // 引用网页1的响应式样式
+});
+    function handleAjaxError(jqXHR, textStatus, errorThrown) {
+        console.error('Ajax请求失败:', textStatus, errorThrown, jqXHR.responseText);
+        var errorMsg = jqXHR.responseJSON ? jqXHR.responseJSON.msg : '请求出错，请稍后重试';
+        layer.msg('错误: ' + errorMsg, { icon: 2 });
+    }
+
+    layui.use(['jquery'], function () {
+        var $ = layui.jquery;
+        $('#update').on('click', function () {
+            getAndDisplayImage();
+        });
+    });
+
+    function getAndDisplayImage() {
+        layui.use(['jquery'], function () {
+            var $ = layui.jquery;
+
+            $.ajax({
+                url: '/system/guanGai/image?t=' + new Date().getTime(),
+                method: 'GET',
+                success: function (response) {
+                    if (response.image) {
+                        const base64data = response.image;
+                        const imgElement = document.createElement('img');
+                        imgElement.src = 'data:image/png;base64,' + base64data;
+                        imgElement.style.maxHeight = '100%';
+                        imgElement.style.maxWidth = '100%';
+                        imgElement.style.display = 'block';
+                        const imageDisplayDiv = document.getElementById('imageDisplay');
+                        imageDisplayDiv.innerHTML = '';
+                        imageDisplayDiv.appendChild(imgElement);
+                    } else {
+
+                    }
+                },
+                error: function (error) {
+
+                }
+            });
+        });
+    }
+
+    layui.use(['form', 'layer'], function () {
+        var form = layui.form;
+        var layer = layui.layer;
+        form.on('radio(activation-filter)', function (data) {
+            var value = data.value;
+            console.log('激活函数:', value);
+            $.ajax({
+                url: '/system/guanGai/activationSelection',
+                method: 'POST',
+                contentType: 'application/x-www-form-urlencoded',
+                data: { activation: value },  // 修复数据字段名
+                success: function (response) {
+                    layer.msg(response.msg, { icon: response.success ? 1 : 2 });  // 简化成功消息处理
+                },
+                error: function (error) {
+                    handleAjaxError(error);
+                }
+            });
+        });
+        form.on('radio(model-filter)', function (data) {
+            var value = data.value;
+            console.log('模型:', value);
+
+            $.ajax({
+                url: '/system/guanGai/modelSelection',
+                method: 'POST',
+                contentType: 'application/x-www-form-urlencoded',
+                data: { model: value },
+                success: function (response) {
+                    layer.msg(response.msg, { icon: response.success ? 1 : 2 });
+                },
+                error: function (error) {
+                    handleAjaxError(error);
+                }
+            });
+        });
+    });
+    layui.use(['layer', 'jquery', 'slider', 'dropdown'], function () {
+        var $ = layui.jquery;
+        var layer = layui.layer;
+        var slider = layui.slider;
+        slider.render({
+            elem: '#batchSize',
+            theme: '#5FB878',
+            input: true,
+            max: 200,
+            done: function (value) {
+                console.log('批量大小:', value);
+                $.ajax({
+                    url: "{{ url_for('system.guanGai.batchSize') }}",
+                    method: 'POST',
+                    contentType: 'application/x-www-form-urlencoded',
+                    data: { sliderValue1: value },
+                    success: function (response) {
+                        layer.msg(response.msg, { icon: 1 });
+                    },
+                    error: function (error) {
+                        handleAjaxError(error);
+                    }
+                });
+            }
+        });
+
+        slider.render({
+            elem: '#xunLianCiShu',
+            theme: '#5FB878',
+            input: true,
+            max: 300,
+            done: function (value) {
+                console.log('预测次数:', value);
+                $.ajax({
+                    url: "{{ url_for('system.guanGai.xunLianCiShu') }}",
+                    method: 'POST',
+                    contentType: 'application/x-www-form-urlencoded',
+                    data: { sliderValue2: value },
+                    success: function (response) {
+                        layer.msg(response.msg, { icon: 1 });
+                    },
+                    error: function (error) {
+                        handleAjaxError(error);
+                    }
+                });
+            }
+        });
+    });
+    let $ = layui.jquery;
+    $(document).ready(function () {
+        localStorage.removeItem('trainingParams');
+        $('#logTextarea').val('');
+        $('#accuracyInput').val('');
+        $('#headerRow').empty();
+        $('#tableBody').empty();
+        $('#imageDisplay').empty();
+        $('#fileInput').val('');
+        console.log('页面刷新，所有数据已清除');
+        let continuePolling = true;
+        const headerRow = $('#headerRow');
+        const tableBody = $('#tableBody');
+        $('#startTraining').on('click', function () {
+            $('#logTextarea').val('');
+            $.ajax({
+                url: "{{ url_for('system.guanGai.start_training') }}",
+                method: 'POST',
+                success: function (response) {
+                    if (response.code === 200) {
+                        initializeLogStream();
+                        layer.msg('预测开始', {icon: 1});
+                        $('#accuracyInput').val('');
+                        $('#imageDisplay').empty();
+                        continuePolling = true;
+                        checkTrainingStatus();
+                    } else {
+                        layer.msg(response.msg || '启动预测失败', {icon: 2});
+                    }
+                },
+                error: function (jqXHR, textStatus, errorThrown) {
+                    handleAjaxError(jqXHR);
+                }
+            });
+        });
+        $('#stopTraining').on('click', function () {
+            $.ajax({
+                url: "{{ url_for('system.guanGai.stop_training') }}",
+                method: 'POST',
+                success: function (response) {
+                    layer.msg(response.message || '预测停止请求已发送', {icon: 1});
+                    continuePolling = false;
+                },
+                error: function (err) {
+                    handleAjaxError(err);
+                }
+            });
+        });
+
+        function checkTrainingStatus() {
+            if (!continuePolling) return;
+            $.ajax({
+                url: '/system/guanGai/training_results',
+                method: 'GET',
+                success: function (response) {
+                    if (response.status === 'completed') {
+                        $('#accuracyInput').val(response.final_accuracy);
+                        layer.msg('预测完成', {icon: 1});
+                        continuePolling = false;
+                    } else {
+                        setTimeout(checkTrainingStatus, 5000);
+                    }
+                },
+                error: function (error) {
+                    handleAjaxError(error);
+                }
+            });
+        }
+
+        function initializeLogStream() {
+            const logSource = new EventSource("{{ url_for('system.guanGai.training_stream') }}");
+            logSource.onopen = function () {
+                console.log('日志流 SSE 连接已建立');
+            };
+            logSource.onmessage = function (event) {
+                let decodedData = decodeData(event.data);
+                if (decodedData === 'END') {
+                    logSource.close();
+                    layer.msg('预测结束', {icon: 1});
+                } else {
+
+
+                    appendLog(decodedData);
+                    getAndDisplayImage();
+                }
+            };
+            logSource.onerror = function () {
+                logSource.close();
+                layer.msg('日志流连接错误', {icon: 2});
+            };
+        }
+
+        function decodeData(encodedData) {
+            let decodedData = '';
+            for (let i = 0; i < encodedData.length; i++) {
+                const char = encodedData[i];
+                if (char === '%') {
+                    const hexCode = encodedData.substring(i + 1, i + 3);
+                    decodedData += String.fromCharCode(parseInt(hexCode, 16));
+                    i += 2;
+                } else {
+                    decodedData += char;
+                }
+            }
+            return decodedData.startsWith('data: ') ? decodedData.substring(6) : decodedData;
+        }
+
+        function appendLog(logData) {
+            const logTextarea = $('#logTextarea');
+            logTextarea.val(logTextarea.val() + logData + '\n');
+            logTextarea.scrollTop(logTextarea[0].scrollHeight);
+        }
+
+        $('#fileInput').on('change', function () {
+            const file = this.files[0];
+            if (!file) {
+                $('#tableBody').empty().append('<tr><td colspan="100%">No file selected</td></tr>');
+                return;
+            }
+            const formData = new FormData();
+            formData.append('file', file);
+            $.ajax({
+                url: '/system/guanGai/data',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (res) {
+                    console.log('上传响应:', res.code);
+                    layer.msg(res.code === 0 ? '图片上传成功' : '图片上传失败', {icon: res.code === 0 ? 1 : 2});
+                    if (res.image) {
+                        console.log('1');
+                        displayImage1(res.image);
+                    }
+                },
+                error: function (jqXHR) {
+                    console.error('上传错误:', jqXHR);
+                    handleAjaxError(jqXHR);
+                }
+            });
+        });
+
+        function displayImage1(base64data, number) {
+            const imgElement = document.createElement('img');
+            imgElement.src = 'data:image/png;base64,' + base64data;
+            imgElement.style.maxHeight = '100%';
+            imgElement.style.maxWidth = '100%';
+            imgElement.style.display = 'block';
+            let imageDisplayDiv;  // 声明变量
+            imageDisplayDiv = document.getElementById('imageDisplay1');  // 赋值
+            imageDisplayDiv.innerHTML = '';
+            imageDisplayDiv.appendChild(imgElement);
+        }
+
+        function displayImage(base64data, number) {
+            const imgElement = document.createElement('img');
+            imgElement.src = 'data:image/png;base64,' + base64data;
+            imgElement.style.maxHeight = '100%';
+            imgElement.style.maxWidth = '100%';
+            imgElement.style.display = 'block';
+            let imageDisplayDiv;  // 声明变量
+            imageDisplayDiv = document.getElementById('imageDisplay');  // 赋值
+            imageDisplayDiv.innerHTML = '';
+            imageDisplayDiv.appendChild(imgElement);
+        }
+    });
+</script>

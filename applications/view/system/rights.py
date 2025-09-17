@@ -1,7 +1,7 @@
 import copy
 from collections import OrderedDict
 
-from flask import jsonify, current_app, Blueprint, render_template
+from flask import jsonify, current_app, Blueprint, render_template, redirect, url_for
 from flask_login import login_required, current_user
 
 from ...models import Power
@@ -10,9 +10,8 @@ from ...schemas import PowerOutSchema
 bp = Blueprint('rights', __name__, url_prefix='/rights')
 
 
-# 渲染配置
+# 渲染配置（无需登录）
 @bp.get('/configs')
-@login_required
 def configs():
     # 网站配置
     config = dict(logo={
@@ -25,8 +24,8 @@ def configs():
         # 菜单数据来源
         "data": "/system/rights/menu",
         "collaspe": False,
-        # 是否同时只打开一个菜单目录
-        "accordion": True,
+        # 是否同时只打开一个菜单目录（关闭则可多开）
+        "accordion": False,
         "method": "GET",
         # 是否开启多系统菜单模式
         "control": False,
@@ -34,6 +33,8 @@ def configs():
         "controlWidth": 500,
         # 默认选中的菜单项
         "select": "0",
+        # 默认展开的根目录索引（仅无 control 模式）
+        "defaultOpen": 0,
         # 是否开启异步菜单，false 时 data 属性设置为菜单数据，false 时为 json 文件或后端接口
         "async": True
     }, tab={
@@ -48,10 +49,10 @@ def configs():
         "index": {
             # 标识 ID , 建议与菜单项中的 ID 一致
             "id": "10",
-            # 页面地址
-            "href": "/system/rights/welcome",
+            # 页面地址 - 设为病虫害预测-水稻页面
+            "href": "/system/bug/",
             # 标题
-            "title": "首页"
+            "title": "水稻预测"
         }
     }, theme={
         # 默认主题色，对应 colors 配置中的 ID 标识
@@ -87,68 +88,124 @@ def configs():
     return jsonify(config)
 
 
-# 菜单
+# 菜单（无需登录、无需权限，直接返回全部启用的菜单，类型限目录/菜单）
 @bp.get('/menu')
-@login_required
 def menu():
-    if current_user.username != current_app.config.get("SUPERADMIN"):
-        role = current_user.role
-        powers = []
-        for i in role:
-            # 如果角色没有被启用就直接跳过
-            if i.enable == 0:
+    """返回侧边菜单的树形数据，按父子层级一层一层展示。
+
+    字段兼容 Pear Admin 侧边栏：id、title、href、icon、type、openType、parentId、children
+    """
+    # 先取全部权限节点，构建完整 parent-children 结构，避免父级被过滤后子级提升为根导致扁平化
+    powers = Power.query.all()
+    power_schema = PowerOutSchema(many=True)
+    raw_items = power_schema.dump(powers)
+
+    # 统一键名，补充 parentId，移除不必要字段
+    items = []
+    for it in raw_items:
+        # 将类型与父级、排序强制转换为数字，避免前端严格等于判断失败
+        type_value = it.get('type')
+        try:
+            type_value = int(type_value) if type_value is not None else 0
+        except Exception:
+            type_value = 0
+
+        parent_id_value = it.get('parent_id') or 0
+        try:
+            parent_id_value = int(parent_id_value)
+        except Exception:
+            parent_id_value = 0
+
+        sort_value = it.get('sort') or 0
+        try:
+            sort_value = int(sort_value)
+        except Exception:
+            sort_value = 0
+
+        # 统一将 id 转为整型，避免与 parentId 类型不一致导致无法挂接子节点
+        id_value = it.get('id')
+        try:
+            id_value = int(id_value) if id_value is not None else 0
+        except Exception:
+            id_value = 0
+
+        items.append({
+            'id': id_value,
+            'title': it.get('title'),
+            'href': it.get('href'),
+            'icon': it.get('icon'),
+            'type': type_value,        # 0 目录, 1 菜单
+            'openType': it.get('openType'),
+            'parentId': parent_id_value,
+            'sort': sort_value,
+            'enable': it.get('enable'),
+            # 默认不展开，由前端控制
+            'spread': False,
+        })
+
+    # 构建 id -> 节点 映射，并挂上 children
+    id_to_node = {}
+    for it in items:
+        it['children'] = []
+        id_to_node[it['id']] = it
+
+    # 组装树
+    roots = []
+    for it in items:
+        pid = it.get('parentId')
+        if not pid:
+            # 仅允许目录作为根；菜单若无父级，直接丢弃，避免平铺
+            if it.get('type') == 0:
+                roots.append(it)
+            continue
+        else:
+            parent = id_to_node.get(pid)
+            if parent:
+                parent['children'].append(it)
+            else:
+                # 父节点缺失：不降级为根，丢弃悬挂节点，避免把所有子菜单打平到根
                 continue
-            # 变量角色用户的权限
-            for p in i.power:
-                # 如果权限关闭了就直接跳过
-                if p.enable == 0:
-                    continue
-                # 一二级菜单
-                if int(p.type) in [0, 1] and p not in powers:
-                    powers.append(p)
 
-        power_schema = PowerOutSchema(many=True)  # 用已继承 ma.ModelSchema 类的自定制类生成序列化类
-        power_dict = power_schema.dump(powers)  # 生成可序列化对象
-        power_dict.sort(key=lambda x: (x['parent_id'], x['id']), reverse=True)
+    # 排序（根与各层 children 都按 sort、id）
+    def sort_nodes(nodes):
+        nodes.sort(key=lambda x: (x.get('sort') or 0, x.get('id') or 0))
+        for n in nodes:
+            if n.get('children'):
+                sort_nodes(n['children'])
 
-        menu_dict = OrderedDict()
-        for _dict in power_dict:
-            if _dict['id'] in menu_dict:
-                # 当前节点添加子节点
-                _dict['children'] = copy.deepcopy(menu_dict[_dict['id']])
-                _dict['children'].sort(key=lambda item: item['sort'])
-                # 删除子节点
-                del menu_dict[_dict['id']]
+    sort_nodes(roots)
 
-            if _dict['parent_id'] not in menu_dict:
+    # 递归过滤：仅保留启用的目录/菜单(type 0/1)，父级若不满足则整棵子树隐藏
+    def filter_enabled(nodes):
+        kept = []
+        for n in nodes:
+            node_type = n.get('type')
+            node_enable = n.get('enable')
+            if node_type in (0, 1) and int(node_enable or 0) == 1:
+                if n.get('children'):
+                    n['children'] = filter_enabled(n['children'])
+                kept.append(n)
+        return kept
 
-                menu_dict[_dict['parent_id']] = [_dict]
-            else:
-                menu_dict[_dict['parent_id']].append(_dict)
-        return jsonify(sorted(menu_dict.get(0), key=lambda item: item['sort']))
-    else:
-        powers = Power.query.all()
-        power_schema = PowerOutSchema(many=True)  # 用已继承 ma.ModelSchema 类的自定制类生成序列化类
-        power_dict = power_schema.dump(powers)  # 生成可序列化对象
-        power_dict.sort(key=lambda x: (x['parent_id'], x['id']), reverse=True)
+    roots = filter_enabled(roots)
 
-        menu_dict = OrderedDict()
-        for _dict in power_dict:
-            if _dict['id'] in menu_dict:
-                # 当前节点添加子节点
-                _dict['children'] = copy.deepcopy(menu_dict[_dict['id']])
-                _dict['children'].sort(key=lambda item: item['sort'])
-                # 删除子节点
-                del menu_dict[_dict['id']]
+    # 清理空 children，避免前端展示空目录
+    def prune(nodes):
+        for n in nodes:
+            if n.get('children') == []:
+                n.pop('children')
+        for n in nodes:
+            if n.get('children'):
+                prune(n['children'])
 
-            if _dict['parent_id'] not in menu_dict:
-                menu_dict[_dict['parent_id']] = [_dict]
-            else:
-                menu_dict[_dict['parent_id']].append(_dict)
-        return jsonify(sorted(menu_dict.get(0), key=lambda item: item['sort']))
+    prune(roots)
+    return jsonify(roots)
 
 # 控制台页面
 @bp.get('/welcome')
-@login_required
 def welcome():
-    return render_template('system/console/console.html')
+    # 将旧首页重定向到水稻病虫害预测页面
+    try:
+        return redirect(url_for('system.bug.main'))
+    except Exception:
+        return redirect('/system/bug/')
